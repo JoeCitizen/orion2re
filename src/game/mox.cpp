@@ -336,6 +336,7 @@ namespace MOX {
     int16_t design_name_field;
     int16_t design_cancel_button;
     int16_t design_clear_button;
+    int16_t design_auto_best_button;
     int16_t design_build_button;
     s_player* player;
     s_player* cur_plyr_ptr;

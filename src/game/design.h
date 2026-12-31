@@ -97,6 +97,8 @@ namespace DESIGN {
 
     void __cdecl Clear_Design();
 
+    void __cdecl Auto_Best_Design();
+
     void __cdecl Update_Player_Design(int16_t player_idx, int16_t design_idx);
 
     void __cdecl Check_Generic_Replacement_Fields(int16_t clicked_field, int16_t* refresh_needed, int16_t* out_status);

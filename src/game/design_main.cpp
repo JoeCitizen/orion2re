@@ -263,6 +263,9 @@ namespace DESIGN {
         fonts::Print_Integer_Right(0x87, bottom_y, (int)Printed_Design_Cost());
         fonts::Print(0xA3, bottom_y, HAROLD::H_Message(HESTR_063_SPACE_AVAILABLE));
         fonts::Print_Integer_Right(0x160, bottom_y, printed_space_avail);
+
+        // Label for the text-only Auto Best control (hotkey "A").
+        fonts::Print(0x11, 0x1A9, "Auto Best (A)");
     }
 
     /**
@@ -371,6 +374,11 @@ namespace DESIGN {
 
             if (MOX::design_clear_button == input_field) {
                 Clear_Design();
+                EVANHELP::Set_Design_Screen_Help_List(MOX::design->num_weapon_slots, MOX::design->num_special_slots);
+            }
+
+            if (MOX::design_auto_best_button == input_field) {
+                Auto_Best_Design();
                 EVANHELP::Set_Design_Screen_Help_List(MOX::design->num_weapon_slots, MOX::design->num_special_slots);
             }
 
@@ -689,6 +697,11 @@ namespace DESIGN {
 
         MOX::design_cancel_button = fields::Add_Button_Field(0x1CD, 0x1BB, "", MOX::cancel_design_button_seg, "\x1B", 0x28 /* ( */);
         MOX::design_clear_button = fields::Add_Button_Field(0x176, 0x1BB, "", MOX::clear_design_button_seg, "L", 0x28 /* ( */);
+
+        // Text-only "Auto Best" control: invisible hit region plus a label drawn
+        // by Print_Current_Design. The bottom row is fully occupied by sprite
+        // buttons, so this uses the empty strip above it.
+        MOX::design_auto_best_button = fields::Add_Hidden_Field(0x11, 0x1A8, 0x175, 0x1BA, "A", 0x28 /* ( */);
 
         if (MOX::design->hull_space < MOX::design->space_used) {
             MOX::design_build_button = -1000;
