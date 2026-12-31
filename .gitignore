@@ -20,5 +20,6 @@ out/
 build-*/
 Testing
 /.oracle/
+/.qwen/
 /crashes/
 *.pyc
