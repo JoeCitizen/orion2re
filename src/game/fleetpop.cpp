@@ -1,4 +1,6 @@
 #include "pch.h"
+
+#include "fleet_refit.h"
 #include "legacy_ids.h"
 
 namespace FLEETPOP {
@@ -209,6 +211,7 @@ namespace FLEETPOP {
             MOX::fleet_box_engage_button = -1000;
             MOX::fleet_box_transport_button = -1000;
             MOX::fleet_box_attack_button = -1000;
+            MOX::fleet_box_refit_button = -1000;
 
             Add_Added_Buttons(box_x, box_y);
             MOVEBOX::Add_Whole_Window_Field(2);
@@ -494,6 +497,12 @@ namespace FLEETPOP {
 
         if (MOX::fleet_box.attack_btn_active != 0) {
             MOX::fleet_box_attack_button = fields::Add_Clipped_Button_Field(x_pos, y_base + stack_y_offset, (char*)"", attack_seg, (char*)"", 40);
+            stack_y_offset += btn_height;
+        }
+
+        if (MOX::fleet_box.refit_btn_active != 0) {
+            s_animation_header* refit_seg = FLEET_REFIT::Button_Picture(MOX::fleet_box.count > 9);
+            MOX::fleet_box_refit_button = fields::Add_Clipped_Button_Field(x_pos, y_base + stack_y_offset, (char*)"", refit_seg, (char*)"", 40);
         }
     }
 
@@ -824,6 +833,11 @@ namespace FLEETPOP {
             added_buttons_height = static_cast<int16_t>(
                 static_cast<uint16_t>(added_buttons_height) +
                 static_cast<uint16_t>(animate::Get_Height(MOX::fleet_box_att_xenons_lg_button_seg)));
+            ++FLEETPOP::n_added_buttons;
+        }
+
+        if (FLEETPOP::Check_For_Refit_Fleet_Button(added_buttons_height)) {
+            added_buttons_height += animate::Get_Height(FLEET_REFIT::Button_Picture(true));
             ++FLEETPOP::n_added_buttons;
         }
 
@@ -1230,6 +1244,13 @@ namespace FLEETPOP {
         if (MOX::fleet_box.attack_btn_active != 0) {
             animate::Reset_Animation_Frame(attack_seg);
             animate::Draw(x, static_cast<int16_t>(base_y + next_offset), attack_seg);
+            next_offset = static_cast<int16_t>(next_offset + button_height);
+        }
+
+        if (MOX::fleet_box.refit_btn_active != 0) {
+            s_animation_header* refit_seg = FLEET_REFIT::Button_Picture(MOX::fleet_box.count > 9);
+            animate::Reset_Animation_Frame(refit_seg);
+            animate::Draw(x, static_cast<int16_t>(base_y + next_offset), refit_seg);
         }
     }
 
@@ -1357,6 +1378,9 @@ namespace FLEETPOP {
 
         if (MOX::PLAYER_NUM == ship_owner) {
             strlcpy(out_text, ship->d.name, out_text_size);
+            if (FLEET_REFIT::Find_Order(ship_idx) != nullptr) {
+                strlcat(out_text, " (refit)", out_text_size);
+            }
             return;
         }
 
@@ -1414,6 +1438,23 @@ namespace FLEETPOP {
         const uint8_t attack_btn_active = FLEETPOP::Set_Attack_Antares_Button_Flag();
         MOX::fleet_box.attack_btn_active = static_cast<int8_t>(attack_btn_active);
         return attack_btn_active != 0;
+    }
+
+    bool Check_For_Refit_Fleet_Button(int16_t other_buttons_height) {
+        MOX::fleet_box.refit_btn_active = 0;
+        const int32_t full_height = MOX::fleet_box.field8_0xe + other_buttons_height + animate::Get_Height(FLEET_REFIT::Button_Picture(true));
+        if (!FLEET_REFIT::Is_Available() || full_height > 0x1a5) return false;
+
+        for (int16_t node_idx = HACCESS::Node_Ptr_From_Ship_Stack(MOX::fleet_box_ship_stack); node_idx != -1;
+             node_idx = MOX::ship_node[node_idx].next_node) {
+            const int16_t ship_idx = MOX::ship_node[node_idx].ship_idx;
+            if (HACCESS::Ship_Owner(ship_idx) == MOX::PLAYER_NUM && HACCESS::Is_Combat_Ship(ship_idx) &&
+                MAINSCR::Ship_Can_Be_Selected(ship_idx)) {
+                MOX::fleet_box.refit_btn_active = 1;
+                return true;
+            }
+        }
+        return false;
     }
 
     void __cdecl Set_Fleet_Box_Data_Dimensions(void) {

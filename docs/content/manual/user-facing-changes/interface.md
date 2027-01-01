@@ -150,6 +150,23 @@ Visible wormholes are connected by lines. `interface wormhole_link_color` change
 Set `interface main_screen_tax_rate = true;` to show a nonzero tax percentage as a third line above the treasury balance on the Main galaxy screen. The order is tax percentage, BC balance, then income. The percentage is centered and uses the same base font settings and font-height spacing as the technology breakthrough percentage. The setting is disabled by default, and 0% tax retains the classic two-line display. Treasury and income formatting and negative-value colors are unchanged. This setting is local and excluded from saves and multiplayer synchronization.
 
 
+### Refit Fleet
+
+Select ships in the fleet window on the galaxy map and click **Refit Fleet** to refit all of them at once. The window that opens has one line for each ship size in the selection. Click a line to step through your designs of that size or to keep those ships as they are, and right-click it to see the design. The newest design of each size is chosen to begin with.
+
+The game then shares the work between your colonies:
+
+- Idle colonies come first, and colonies with more production come before those with less. Housing and trade goods count as idle.
+- A colony that has been given a ship counts as busy for the next one, so a fleet spreads out.
+- Travel time counts. A colony that would finish far later than the best one is passed over.
+- Blockaded colonies, outposts and colonies without the orbital base that a large ship needs are not used.
+
+The window shows the production cost, the colonies and roughly how many turns the whole refit will take. Accept it and the ships set off. Each refit enters its colony's build queue when the ship arrives, behind projects already under way and ahead of housing, trade goods and repeat builds. If the queue is full, the ship waits. Officers stay aboard.
+
+Hover over a ship in the fleet window to see whether it is on its way to a refit. Sending it to another star cancels the refit. If its colony is lost, the ship goes to another one, and you are told. Orders are kept in saved games.
+
+As with a refit ordered at a colony, captured ships and Loknar's Avenger can't be refitted. The button is not available in network games.
+
 ### Influence Overlay
 
 Press Alt+V on the main map to cycle through:

@@ -73,6 +73,8 @@ namespace FLEETPOP {
 
     bool __cdecl Check_For_Attack_Antares_Button();
 
+    bool Check_For_Refit_Fleet_Button(int16_t other_buttons_height);
+
     void __cdecl Set_Fleet_Box_Data_Dimensions(void);
 
     void __cdecl Set_Added_Button_Stuff();

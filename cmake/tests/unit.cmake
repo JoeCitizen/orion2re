@@ -763,6 +763,14 @@ orion2re_add_game_test(test_auto_design
     tests/unit/auto_design_test.cpp
 )
 
+orion2re_add_game_test(test_colony_work
+    tests/unit/colony_work_test.cpp
+)
+
+orion2re_add_game_test(test_fleet_refit
+    tests/unit/fleet_refit_test.cpp
+)
+
 orion2re_add_game_test(test_ship_stats
     tests/unit/ship_stats_test.cpp
 )
@@ -948,6 +956,7 @@ orion2re_add_unit_test(test_shipmove
         tests/unit/shipmove_test.cpp
     PRODUCTION_SOURCES
         src/game/shipmove.cpp
+        src/game/fleet_refit_state.cpp
         src/lua/lua_game_ship_identity.cpp
     FAKE_SOURCES
         tests/fakes/fake_shipmove_runtime.cpp
@@ -1350,6 +1359,7 @@ orion2re_add_unit_test(test_savegame
         src/config/config_runtime.cpp
         src/config/generated/config.cpp
         src/game/savegame.cpp
+        src/game/fleet_refit_state.cpp
         src/game/save_sections.cpp
         src/game/game_origin.cpp
         src/lua/lua_game_ship_identity.cpp

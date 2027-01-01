@@ -202,6 +202,10 @@ namespace COLONIZE {
     void Allocate_New_Colony_Slots() {}
 }
 
+namespace FLEET_REFIT {
+    void Process_Turn() {}
+}
+
 namespace aitech {
     void __cdecl All_AI_Tech_Select(AIDATA::s_state*, const game::s_view*) {
         TEST_NEXTTURN::ai_service_order.emplace_back("ai_tech");

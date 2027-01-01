@@ -270,6 +270,11 @@ namespace EVANHELP {
 
             if (MOX::fleet_box.attack_btn_active != 0) {
                 EVANHELP::Append_Help_List(EVANHELP::main_screen_help_list, &help_list_count, 25, 305, button_left, button_top, button_right, button_top + stacked_height + button_height);
+                stacked_height += button_height;
+            }
+
+            if (MOX::fleet_box.refit_btn_active != 0) {
+                EVANHELP::Append_Help_List(EVANHELP::main_screen_help_list, &help_list_count, 25, TEXTBOX::HELP_REFIT_FLEET, button_left, button_top, button_right, button_top + stacked_height + button_height);
             }
         }
 

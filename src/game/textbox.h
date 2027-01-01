@@ -47,6 +47,7 @@ namespace TEXTBOX {
 
     // Ids from here on are texts built into the game instead of HELP.LBX records.
     inline constexpr int16_t HELP_AUTO_DESIGN = 10000;
+    inline constexpr int16_t HELP_REFIT_FLEET = 10001;
 
     /* Displays one or more chained help records for the given help entry id.
        help_id: Starting help record id. */

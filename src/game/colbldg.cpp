@@ -2083,6 +2083,19 @@ namespace COLBLDG {
         }
     }
 
+    void Apply_Refit_Design(int16_t ship_idx, const s_ship_design* design) {
+        s_ship_data* ship = &MOX::ship[ship_idx];
+        const int8_t owner = ship->owner;
+        s_ship_design old_design = ship->d;
+        s_ship_design new_design = *design;
+        new_design.cost = DESIGN::Cost_Of_Design(owner, &new_design);
+        const int16_t refit_cost = AIBUILD::Refit_Cost(&MOX::player[owner], &old_design, &new_design);
+        new_design.cost = refit_cost;
+        new_design.previous_owner = old_design.previous_owner;
+        ship->d = new_design;
+        ship->status = 4;
+    }
+
     void __cdecl Add_Refited_Ship_To_Queue() {
         MOX::refit_ship = 0;
         int16_t ship_n = refitting_ship_n;
@@ -2099,16 +2112,7 @@ namespace COLBLDG {
             return;
         }
 
-        int8_t owner = MOX::colony[COLONY::colony_handle].owner;
-        s_ship_design old_design = MOX::ship[ship_n].d;
-        s_ship_design new_design = *pending_design;
-        new_design.cost = DESIGN::Cost_Of_Design(owner, &new_design);
-        int16_t refit_cost = AIBUILD::Refit_Cost(&MOX::player[owner], &old_design, &new_design);
-
-        struct_::Copy_Structure(
-            &MOX::ship[ship_n].d, &new_design, sizeof(MOX::ship[ship_n].d));
-        MOX::ship[ship_n].status = 4;
-        MOX::ship[ship_n].d.cost = refit_cost;
+        Apply_Refit_Design(ship_n, pending_design);
         Clear_Pending_Refit_Design();
         MAINSCR::Update_Ship_Icons_In_Between_Turns();
     }

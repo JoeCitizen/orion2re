@@ -4,6 +4,7 @@
 
 #include "config/config_loader.h"
 #include "config/config_snapshot.h"
+#include "game/fleet_refit.h"
 #include "game/savegame.h"
 #include "game/save_sections.h"
 #include "game/game_origin.h"
@@ -1732,4 +1733,65 @@ DOCTEST_TEST_CASE("save reader rejects invalid and unsupported headers") {
                 std::to_string(SAVEGAME::CURRENT_VERSION + 1) + ".\nHighest supported format: " +
                 std::to_string(SAVEGAME::CURRENT_VERSION) + ". Use a compatible newer game version.");
     }
+}
+
+DOCTEST_TEST_CASE("fleet refit orders survive saving and loading") {
+    auto state = std::make_unique<State_>();
+    Bind_State_(*state);
+    Fill_State_(*state);
+    config::s_config_state default_config;
+    DOCTEST_REQUIRE(config::Initialize_Defaults(&default_config));
+    DOCTEST_REQUIRE(config::Commit_State(&default_config));
+    TEST_CONFIG_SNAPSHOT::active_config.baseline.effective.state = default_config;
+    TEST_CONFIG_SNAPSHOT::active_config.required_mods.clear();
+
+    const auto save = [] {
+        std::vector<uint8_t> bytes(SAVEGAME::BUFFER_CAPACITY);
+        SERIAL::Writer_ writer(bytes.data(), SAVEGAME::BUFFER_CAPACITY, "test save overflow");
+        const char description[37] = "Fleet refits";
+        DOCTEST_REQUIRE(SAVEGAME::Write_Game(&writer, description, 1));
+        bytes.resize(writer.Length());
+        return bytes;
+    };
+    const auto load = [](const std::vector<uint8_t>& bytes) {
+        SERIAL::Reader_ reader(bytes.data(), (uint32_t)bytes.size(), "test save underflow", true);
+        SAVEGAME::s_metadata metadata = {};
+        s_settings settings = {};
+        uint32_t seed = 0;
+        return SAVEGAME::Read_Game(&reader, &metadata, &settings, &seed);
+    };
+
+    FLEET_REFIT::Reset();
+    const std::vector<uint8_t> without_orders = save();
+
+    FLEET_REFIT::s_order order = {1, 2, 0, 0x123456789ABCDEF0, {}};
+    strcpy(order.design.name, "Bismarck");
+    order.design.size = SHIP_SIZE_HUGE;
+    order.design.ship_weapon[7].count = 9;
+    order.design.cost = 1234;
+    FLEET_REFIT::orders = {order, order};
+    FLEET_REFIT::orders[1].ship_idx = 0;
+    const std::vector<uint8_t> with_orders = save();
+
+    FLEET_REFIT::Reset();
+    FLEET_REFIT::notices[0] = "From another game";
+    DOCTEST_REQUIRE(load(with_orders));
+    DOCTEST_REQUIRE(FLEET_REFIT::orders.size() == 2);
+    const FLEET_REFIT::s_order& loaded = FLEET_REFIT::orders[0];
+    DOCTEST_CHECK(loaded.ship_idx == 1);
+    DOCTEST_CHECK(loaded.planet_idx == 2);
+    DOCTEST_CHECK((int)loaded.owner == 0);
+    DOCTEST_CHECK(loaded.ship_generation == order.ship_generation);
+    DOCTEST_CHECK(memcmp(&loaded.design, &order.design, sizeof(order.design)) == 0);
+    DOCTEST_CHECK(FLEET_REFIT::orders[1].ship_idx == 0);
+    DOCTEST_CHECK(FLEET_REFIT::notices[0].empty());
+
+    // A failed load keeps the current orders, and a save without orders clears them.
+    FLEET_REFIT::orders[0].ship_idx = MAX_SHIPS;
+    const std::vector<uint8_t> invalid = save();
+    FLEET_REFIT::orders = {order};
+    DOCTEST_CHECK_FALSE(load(invalid));
+    DOCTEST_CHECK(FLEET_REFIT::orders.size() == 1);
+    DOCTEST_REQUIRE(load(without_orders));
+    DOCTEST_CHECK(FLEET_REFIT::orders.empty());
 }

@@ -826,6 +826,7 @@ namespace MOX {
     uint8_t fleet_movement_icons_on;
     int16_t fleet_icon_buttons_added;
     int16_t fleet_box_outpost_button;
+    int16_t fleet_box_refit_button;
     int16_t fleet_box_attack_button;
     int16_t fleet_box_scroll_dn_button;
     int16_t fleet_box_transport_button;

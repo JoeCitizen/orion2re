@@ -281,6 +281,9 @@ namespace COLBLDG {
     extern s_mouse_list mouse_list_which_ship;
     extern uint8_t hacky_speed_refitted_ship_flag;
 
+    // Gives a ship that is already in a build queue its new design and marks it as being refitted.
+    void Apply_Refit_Design(int16_t ship_idx, const s_ship_design* design);
+
     void __cdecl Add_Refited_Ship_To_Queue();
     int8_t __cdecl Something_Behind_Settting();
     void __cdecl Squish_Out_Queue_Slot(int16_t slot_idx);

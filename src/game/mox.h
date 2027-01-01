@@ -690,6 +690,7 @@ namespace MOX {
 
     extern int16_t fleet_icon_buttons_added;
     extern int16_t fleet_box_outpost_button;
+    extern int16_t fleet_box_refit_button;
     extern int16_t fleet_box_attack_button;
     extern int16_t fleet_box_scroll_dn_button;
     extern int16_t fleet_box_transport_button;

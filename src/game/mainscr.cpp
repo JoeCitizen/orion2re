@@ -3,6 +3,7 @@
 #include "config/config_loader.h"
 #include "config/config_snapshot.h"
 #include "game/build_queue.h"
+#include "game/fleet_refit.h"
 #include "game/serialization.h"
 #include "lua/lua_mod_runtime.h"
 #include "lua/lua_network.h"
@@ -3254,6 +3255,38 @@ namespace MAINSCR {
         return result;
     }
 
+    static void Refit_Selected_Ships_() {
+        int16_t ship_ids[MAX_SHIPS];
+        const int16_t count = HACCESS::Get_Fleet_Box_Selected_Ship_Ids(ship_ids, MAX_SHIPS, 255);
+        char message[500];
+        if (count == 0) {
+            strlcpy(message, HAROLD::H_Message(0xE6 /* HESTR_0E6_NO_SHIPS_SELECTED */), sizeof(message));
+            HAROLD::User_Box(&MOX::draw_main_screen_to_back, message, 3);
+            return;
+        }
+        if (!FLEET_REFIT::Can_Player_Refit(MOX::PLAYER_NUM)) {
+            GENDRAW::Help(ESTRINGS::E_Strings(0x244));
+            return;
+        }
+
+        FLEET_REFIT::s_plan plan;
+        const bool accepted = FLEET_REFIT::Refit_Fleet_Popup({ship_ids, (size_t)count}, &plan);
+        EVANHELP::Set_Main_Screen_Help_List();
+        MOX::draw_main_screen_to_back = 1;
+        if (!accepted) return;
+
+        const int left_behind = FLEET_REFIT::Carry_Out_Plan(&plan);
+        MOX::first_node_ptr_in_stack_ = -1;
+        Update_Ship_Icons_In_Between_Turns();
+        FLEETPOP::Set_Fleet_Movement_Icon_Selections(0, 0);
+        HACCESS::Clear_Fleet_Box_Selected_Ship_Status();
+        MOVEBOX::Vanish_Fleet_Movement_Box();
+        if (left_behind > 0) {
+            snprintf(message, sizeof(message), "%d of the ships did not leave. Their refits were not ordered.", left_behind);
+            HAROLD::User_Box(&MOX::draw_main_screen_to_back, message, 3);
+        }
+    }
+
     void __cdecl Scan_Moveable_Box_Fields(int16_t mouse_input, int16_t input_field, int32_t scan_input, int16_t* out_exit_flag) {
         for (int16_t box_idx = 0; box_idx < 5; ++box_idx) {
             if (!MOVEBOX::Moveable_Box_Selected(box_idx)) {
@@ -3374,6 +3407,11 @@ namespace MAINSCR {
                     continue;
                 }
 
+                if (MOX::fleet_box.refit_btn_active != 0 && MOX::fleet_box_refit_button == input_field) {
+                    Refit_Selected_Ships_();
+                    continue;
+                }
+
                 if (MOX::fleet_box.attack_btn_active != 0 && MOX::fleet_box_attack_button == input_field && MOX::fleet_box_attack_button > 0) {
                     if (!FLEETPOP::Some_Icon_Selected()) {
                         char no_ships_selected_message[200];
@@ -3439,6 +3477,7 @@ namespace MAINSCR {
         MOX::fleet_movement_all_button = -1000;
         MOX::fleet_box_colonize_button = -1000;
         MOX::fleet_box_outpost_button = -1000;
+        MOX::fleet_box_refit_button = -1000;
         MOX::fleet_box_transport_button = -1000;
         MOX::fleet_box_engage_button = -1000;
         MOX::fleet_box_attack_button = -1000;

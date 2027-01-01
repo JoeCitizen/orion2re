@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "fleet_refit.h"
+
 #include "legacy_world.h"
 
 #include "lua/lua_game.h"
@@ -80,6 +82,7 @@ namespace NEXTTURN {
         invasion::Check_All_Rebellions();
         INITSHIP::Repair_Ships_At_Colonies();
         COLONIZE::Allocate_New_Colony_Slots();
+        FLEET_REFIT::Process_Turn();
         CONTACT::Compute_Contacts();
         diplomac::Determine_First_Contacts();
         SHIPMOVE::Reset_Needless_Ignore_Combat_Ships_Flags();

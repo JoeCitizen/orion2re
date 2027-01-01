@@ -1,4 +1,6 @@
 #include "pch.h"
+
+#include "fleet_refit.h"
 #include "legacy_location.h"
 #include "legacy_ids.h"
 
@@ -810,6 +812,7 @@ namespace SHIPMOVE {
             return false;
         }
 
+        FLEET_REFIT::Cancel_Diverted(ship_list, destination_star_idx);
         Apply_Movement_Result(target_list, destination_star_idx, &target_info);
         if (source_count > 0) {
             Apply_Movement_Result(source_list, source_destination, &source_info);

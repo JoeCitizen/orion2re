@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "fleet_refit.h"
+
 #include "game/config_refresh.h"
 
 namespace MAINSCR {
@@ -109,6 +111,11 @@ namespace MAINSCR {
             SAVEGAME::Consume_Loaded_Config_Message();
         if (!loaded_config_message.empty()) {
             GENDRAW::Message_Box(loaded_config_message.c_str());
+        }
+
+        const std::string refit_notice = FLEET_REFIT::Consume_Notice(MOX::PLAYER_NUM);
+        if (!refit_notice.empty()) {
+            GENDRAW::Message_Box(refit_notice.c_str());
         }
 
         if (MOX::given_chance_to_rename_home_star[MOX::PLAYER_NUM] == 0) {

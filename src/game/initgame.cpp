@@ -1,4 +1,6 @@
 #include "pch.h"
+
+#include "fleet_refit.h"
 #include "game/game_origin.h"
 
 #include "legacy_world.h"
@@ -16,6 +18,7 @@ namespace INITGAME {
      */
     void Init_Ships_Array() {
         orion2re::lua::game::Reset_Ship_Generations();
+        FLEET_REFIT::Reset();
         memset(MOX::ship, 0, MAX_SHIPS * sizeof(s_ship_data));
 
         for (MOX::NUM_SHIPS = 0; MOX::NUM_SHIPS < MAX_SHIPS; ++MOX::NUM_SHIPS) {

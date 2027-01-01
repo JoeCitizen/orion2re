@@ -660,6 +660,7 @@ struct s_fleet_box {
     int8_t colonize_btn_active;
     int8_t transport_btn_active;
     int8_t outpost_btn_active;
+    int8_t refit_btn_active;
 };
 
 typedef struct s_fleet_movement_icon s_fleet_movement_icon, *Ps_fleet_movement_icon;

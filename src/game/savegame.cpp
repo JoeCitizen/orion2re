@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "game/savegame.h"
+#include "game/fleet_refit.h"
 #include "game/game_origin.h"
 
 #include "config/config_loader.h"
@@ -290,6 +291,47 @@ namespace SAVEGAME {
             design->cost = reader->Read_Int16();
             design->combat_speed = reader->Read_Uint8();
             design->date_of_design = reader->Read_Uint16();
+        }
+
+        uint32_t Fleet_Refits_Size() {
+            uint8_t buffer[sizeof(s_ship_design) * 2];
+            SERIAL::Writer_ writer(buffer, sizeof(buffer), "ship design size overflow");
+            const s_ship_design design = {};
+            Write_Ship_Design(&writer, &design);
+            return sizeof(uint16_t) + (uint32_t)FLEET_REFIT::orders.size() * (2 + 2 + 1 + 8 + writer.Length());
+        }
+
+        void Write_Fleet_Refits(SERIAL::Writer_* writer) {
+            writer->Write_Uint16((uint16_t)FLEET_REFIT::orders.size());
+            for (const FLEET_REFIT::s_order& order : FLEET_REFIT::orders) {
+                writer->Write_Int16(order.ship_idx);
+                writer->Write_Int16(order.planet_idx);
+                writer->Write_Int8(order.owner);
+                writer->Write_Uint64(order.ship_generation);
+                Write_Ship_Design(writer, &order.design);
+            }
+        }
+
+        bool Read_Fleet_Refits(SERIAL::Reader_* reader, std::vector<FLEET_REFIT::s_order>* orders) {
+            const uint16_t count = reader->Read_Uint16();
+            if (count > MAX_SHIPS) return false;
+            for (int i = 0; i < count; ++i) {
+                FLEET_REFIT::s_order order = {};
+                order.ship_idx = reader->Read_Int16();
+                order.planet_idx = reader->Read_Int16();
+                order.owner = reader->Read_Int8();
+                order.ship_generation = reader->Read_Uint64();
+                Read_Ship_Design(reader, &order.design);
+                if (order.ship_idx < 0 || order.ship_idx >= MOX::NUM_SHIPS ||
+                    order.planet_idx < 0 || order.planet_idx >= MOX::planet_count ||
+                    order.owner < 0 || order.owner >= MOX::NUM_PLAYERS ||
+                    order.design.size < 0 || order.design.size >= SHIP_SIZE_COUNT) {
+                    return false;
+                }
+                order.design.name[sizeof(order.design.name) - 1] = '\0';
+                orders->push_back(order);
+            }
+            return reader->Remaining() == 0;
         }
 
         void Write_Colony(SERIAL::Writer_* writer, const s_colony* colony) {
@@ -1815,8 +1857,10 @@ namespace SAVEGAME {
         const uint32_t config_snapshot_size =
             static_cast<uint32_t>(config_snapshot->bytes.size());
         const uint32_t ship_slot_reservations_size = MAX_SHIPS - MOX::NUM_SHIPS;
+        const bool has_fleet_refits = !FLEET_REFIT::orders.empty();
+        const uint32_t fleet_refits_size = has_fleet_refits ? Fleet_Refits_Size() : 0;
         const uint64_t total_payload_size = static_cast<uint64_t>(config_snapshot_size) +
-            lua_snapshot_size + game_origin::SERIALIZED_SIZE + ship_slot_reservations_size;
+            lua_snapshot_size + game_origin::SERIALIZED_SIZE + ship_slot_reservations_size + fleet_refits_size;
         if (config_snapshot_size == 0 || lua_snapshot_size == 0 ||
             total_payload_size > UINT32_MAX) {
             if (error_text != nullptr) {
@@ -1825,7 +1869,7 @@ namespace SAVEGAME {
             return false;
         }
         const uint32_t payload_size = static_cast<uint32_t>(total_payload_size);
-        constexpr uint32_t section_count = 4;
+        const uint32_t section_count = has_fleet_refits ? 5 : 4;
         const uint32_t extension_size = Extension_Size(payload_size, section_count);
         writer->Write_Uint32(VERSIONED_HEADER);
         writer->Write_Bytes(description, sizeof(s_metadata::description));
@@ -1853,6 +1897,10 @@ namespace SAVEGAME {
             SECTION_FLAG_REQUIRED,
             lua_snapshot_size);
         orion2re::lua::Write_Lua_Save_Snapshot(writer, &lua_snapshot);
+        if (has_fleet_refits) {
+            Write_Section_Header(writer, SECTION_TYPE_FLEET_REFITS, SECTION_FORMAT_VERSION, 0, fleet_refits_size);
+            Write_Fleet_Refits(writer);
+        }
         Write_Section_Header(writer, SECTION_TYPE_ORIGIN, SECTION_FORMAT_VERSION,
             SECTION_FLAG_REQUIRED, game_origin::SERIALIZED_SIZE);
         game_origin::Write(writer, &game_origin::state);
@@ -1932,6 +1980,7 @@ namespace SAVEGAME {
         game_origin::s_origin loaded_origin;
         bool found_origin = false;
         const uint8_t* ship_slot_reservations = nullptr;
+        std::vector<FLEET_REFIT::s_order> fleet_refits;
         config::s_config_snapshot snapshot;
         orion2re::lua::s_lua_save_snapshot lua_snapshot;
         const orion2re::lua::s_lua_save_snapshot* lua_snapshot_ptr = nullptr;
@@ -2030,6 +2079,11 @@ namespace SAVEGAME {
                         return fail_after_native_read();
                     }
                     ship_slot_reservations = section.data;
+                } else if (section.type == SECTION_TYPE_FLEET_REFITS) {
+                    if (!fleet_refits.empty() || !Read_Fleet_Refits(&section_reader, &fleet_refits)) {
+                        if (error_text != nullptr) *error_text = "Cannot load this save: invalid or duplicate fleet refit orders.";
+                        return fail_after_native_read();
+                    }
                 } else if ((section.flags & SECTION_FLAG_REQUIRED) != 0) {
                     if (error_text != nullptr) {
                         *error_text = "Cannot load this save: it contains required data this game does not recognize. Use a compatible game version.";
@@ -2116,6 +2170,8 @@ namespace SAVEGAME {
         game_origin::state = found_origin ? loaded_origin :
             game_origin::Capture(MOX::player, MOX::NUM_PLAYERS, game_origin::Local_Date());
         metadata->has_ship_slot_reservations = ship_slot_reservations != nullptr;
+        FLEET_REFIT::Reset();
+        FLEET_REFIT::orders = std::move(fleet_refits);
         free(prior_state);
         return true;
     }
