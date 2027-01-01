@@ -19,8 +19,8 @@ namespace EVANHELP {
         {296, 542, 426, 618, 479},
     };
 
-    s_help_box static_design_screen_help_list[13] = {
-        {375, 17, 15, 227, 44},
+    s_help_box static_design_screen_help_list[14] = {
+        {375, 17, 15, 153, 44},
         {376, 231, 53, 427, 150},
         {377, 432, 53, 623, 149},
         {378, 118, 55, 226, 149},
@@ -33,9 +33,10 @@ namespace EVANHELP {
         {389, 545, 440, 617, 466},
         {390, 18, 441, 140, 466},
         {391, 157, 441, 357, 464},
+        {TEXTBOX::HELP_AUTO_DESIGN, 156, 19, 223, 41},
     };
 
-    s_help_box design_screen_help_list[13];
+    s_help_box design_screen_help_list[14];
 
     s_help_box main_game_screen_help_list[12] = {
         {415, 145, 0, 639, 26},
@@ -330,7 +331,7 @@ namespace EVANHELP {
             design_screen_help_list[7].y1 = (int16_t)new_y1;
         }
 
-        MAINMENU::Set_Main_Menu_Screen_Help_List_Aux(design_screen_help_list, 13);
+        MAINMENU::Set_Main_Menu_Screen_Help_List_Aux(design_screen_help_list, 14);
     }
 
     void __cdecl Get_Application_Description(char* dest, int32_t dest_size, int16_t item_index) {

@@ -241,6 +241,15 @@ In the Ship Design screen, the Automatics are the two boxes that list the ship's
 The above screenshot shows stats of a Battleship fully loaded with weapons & specials, including Augmented Engines (5>10 combat speed), Heavy Armor (50>150 armor points), Hard Shields (1>4 damage points blocked) and Battle Scanner (25>75 beam attack). In classic, this example displays just +25 BA and an incorrect +75 BD.
 
 
+### Auto Button (Design Dock)
+
+The **Auto** button beside the ship's name (hotkey `A`) fills the selected hull with the strongest all-round warship your technology allows. It replaces the current weapons and special systems and keeps the hull size, name and picture. Nothing is final until you press **Build**; **Cancel** restores the old design. It also works when refitting.
+
+Every combination of researched beam, missile and torpedo with its permitted modifications is compared, together with the special systems that matter in a fleet battle. The design is measured against a ship of the same hull using your own technology with a shield one class better, so it does not reveal anything about your rivals. Battle Pods are always fitted when available, and Cruisers and larger reserve about a tenth of their free space for point defense.
+
+Production cost is not considered. Bombs and equipment for boarding, scouting, movement or long range are left out because they depend on the mission; add them by hand.
+
+
 ### Planets Screen
 
 The Galactic Lore skill caused all planets not yet visited, including ones with monsters, to be tagged as ‘no enemy presence’ in the Planets screen. In result, you could unknowingly send a colony or outpost ship to such worlds without warning, causing the destruction of said ships. The ‘no enemy presence’ filter now only shows planets that have actually been visited.

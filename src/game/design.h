@@ -97,7 +97,14 @@ namespace DESIGN {
 
     void __cdecl Clear_Design();
 
-    void __cdecl Auto_Best_Design();
+    /** Fills the current design with the strongest loadout the player's technology allows.
+     *  The hull size, name and picture are kept. */
+    void __cdecl Auto_Design();
+
+    extern s_animation_header* auto_design_button_seg;
+
+    /** Creates the Auto button picture from the Clear button's artwork. */
+    void __cdecl Build_Auto_Design_Button_Picture(s_animation_header* clear_button);
 
     void __cdecl Update_Player_Design(int16_t player_idx, int16_t design_idx);
 

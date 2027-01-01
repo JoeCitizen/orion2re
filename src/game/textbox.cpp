@@ -16,6 +16,21 @@ namespace TEXTBOX {
             // Allocation mode 0 loads into a standalone heap block, not the screen arena.
             return t_owned_animation(static_cast<s_animation_header*>(farload::Farload_Library(filename, entry, nullptr, 0)));
         }
+
+        // Help for controls the original HELP.LBX knows nothing about.
+        bool Load_Built_In_Help_(uint32_t help_id, s_help_record* record) {
+            if (help_id != HELP_AUTO_DESIGN) {
+                return false;
+            }
+            memset(record, 0, sizeof(*record));
+            snprintf(record->title, sizeof(record->title), "Auto Design");
+            snprintf(record->body, sizeof(record->body),
+                "Fills the selected hull with the strongest all-round warship your technology allows, "
+                "replacing the current weapons and special systems. The ship's size, name and picture are kept. "
+                "Cost is not considered. Bombs and equipment for boarding, scouting or long range are left out: "
+                "add them by hand if the mission calls for them.");
+            return true;
+        }
     } // namespace
 
     int16_t bottom_y;
@@ -326,7 +341,9 @@ namespace TEXTBOX {
         bool has_anim[9];
 
         do {
-            farload::Farload_Data_Static(help_lbx_name, 0, &records[record_count], help_idx, 1, sizeof(s_help_record));
+            if (!Load_Built_In_Help_(help_idx, &records[record_count])) {
+                farload::Farload_Data_Static(help_lbx_name, 0, &records[record_count], help_idx, 1, sizeof(s_help_record));
+            }
 
             FMTPARA::Get_Formatted_Paragraph_Max_Height(0x153, records[record_count].body);
             has_anim[record_count] = (records[record_count].anim_lbx[0] != '\0');

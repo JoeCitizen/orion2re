@@ -45,6 +45,9 @@ namespace TEXTBOX {
        text: Formatted body text to render. */
     void __cdecl Text_Box(const char* title, const char* text);
 
+    // Ids from here on are texts built into the game instead of HELP.LBX records.
+    inline constexpr int16_t HELP_AUTO_DESIGN = 10000;
+
     /* Displays one or more chained help records for the given help entry id.
        help_id: Starting help record id. */
     void __cdecl Draw_Help_Entry(int16_t help_id);
