@@ -2,6 +2,7 @@
 #include "legacy_world.h"
 
 #include "build_queue.h"
+#include "one_turn_builds.h"
 #include "lua/lua_game.h"
 
 namespace COLCALC {
@@ -1637,6 +1638,8 @@ namespace COLCALC {
     }
 
     int16_t __cdecl Colony_N_Turns_To_Produce(s_colony* colony) {
+        if (ONE_TURN_BUILDS::Applies_To(colony->owner)) return 1;
+
         int32_t cost = Colony_Product_Cost(colony, colony->producing[0]);
         int32_t spent = (int32_t)colony->production_spent;
 
@@ -3627,7 +3630,8 @@ namespace COLCALC {
         const int16_t colony_idx = *legacy_colony;
         s_player& player = MOX::player[owner_player_idx];
 
-        if (EVENTS::Event_Check_Space_Anomaly(colony_idx) != 0) {
+        const bool one_turn_builds = ONE_TURN_BUILDS::Applies_To(owner_player_idx);
+        if (EVENTS::Event_Check_Space_Anomaly(colony_idx) != 0 && !one_turn_builds) {
             return;
         }
 
@@ -3689,6 +3693,11 @@ namespace COLCALC {
 
             const int32_t product_cost =
                 static_cast<int32_t>(COLCALC::Colony_Producing_Product_Cost(colony));
+
+            if (one_turn_builds && !completed_product && production_pool < product_cost) {
+                production_pool = product_cost;
+                player.cheated = 1;
+            }
 
             if (production_pool >= product_cost) {
                 s_MSG build_msg{};

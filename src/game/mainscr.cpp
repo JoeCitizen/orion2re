@@ -3,6 +3,7 @@
 #include "config/config_loader.h"
 #include "config/config_snapshot.h"
 #include "game/build_queue.h"
+#include "game/one_turn_builds.h"
 #include "game/fleet_refit.h"
 #include "game/serialization.h"
 #include "lua/lua_mod_runtime.h"
@@ -1496,6 +1497,16 @@ namespace MAINSCR {
                 Set_Player_Cheated_Flag(MOX::PLAYER_NUM, 7);
                 break;
             }
+            return;
+        }
+
+        if (key == one_turn_builds_cheat) {
+            ONE_TURN_BUILDS::enabled = !ONE_TURN_BUILDS::enabled;
+            strlcpy(dialog_text,
+                ONE_TURN_BUILDS::enabled ? "One-turn builds are ON. Your colonies finish one item in their build queue every turn."
+                                         : "One-turn builds are OFF.",
+                sizeof(dialog_text));
+            HAROLD::User_Box(&MOX::draw_main_screen_to_back, dialog_text, 0);
             return;
         }
 
@@ -3489,6 +3500,7 @@ namespace MAINSCR {
         omniscience_cheat = -1000;
         all_ai_cheat = -1000;
         cycle_player_cheat = -1000;
+        one_turn_builds_cheat = -1000;
         reload_config_command = -1000;
         reload_interface_command = -1000;
     }

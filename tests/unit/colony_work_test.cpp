@@ -3,6 +3,7 @@
 #include "doctest/doctest.h"
 #include "fixtures/game_state.h"
 #include "game/colony_work.h"
+#include "game/one_turn_builds.h"
 
 namespace {
     using COLONY_WORK::s_assignment;
@@ -143,4 +144,42 @@ DOCTEST_TEST_CASE("New work goes behind real projects and ahead of endless ones"
     colony.bought_outright = 1;
     DOCTEST_CHECK_FALSE(add({SPY, REPEAT, NONE, NONE, NONE, NONE, NONE}));
     DOCTEST_CHECK(add({SPY, NONE, NONE, NONE, NONE, NONE, NONE}));
+}
+
+DOCTEST_TEST_CASE("With one-turn builds each job takes a turn whatever it costs") {
+    test::s_game_state game;
+    MOX::NUM_PLAYERS = 1;
+    MOX::NUM_COLONIES = 2;
+    MOX::NUM_STARS = 1;
+    MOX::planet_count = 2;
+    MOX::game_type = 0;
+    game.players[0].objectives = PLAYER_OBJECTIVE_HUMAN;
+    for (int16_t i = 0; i < 2; ++i) {
+        game.colonies[i].planet = i;
+        for (int slot = 0; slot < 7; ++slot) game.colonies[i].producing[slot] = COLONY_PRODUCTION_NONE;
+    }
+    game.colonies[1].producing[0] = COLONY_PRODUCTION_SPY;
+    game.colonies[1].producing[1] = COLONY_PRODUCTION_FREIGHTERS;
+
+    std::vector<s_site> sites;
+    COLONY_WORK::Find_Sites(0, &sites);
+    DOCTEST_CHECK(sites.empty()); // Neither colony has any production.
+
+    ONE_TURN_BUILDS::enabled = true;
+    COLONY_WORK::Find_Sites(0, &sites);
+    ONE_TURN_BUILDS::enabled = false;
+    DOCTEST_REQUIRE(sites.size() == 2);
+    DOCTEST_CHECK(sites[1].backlog == 2);
+
+    std::vector<s_assignment> result;
+    COLONY_WORK::Assign_To_Queues(sites, std::vector<s_job>(4, {900, {0, 0}}), &result);
+    int32_t finish = 0;
+    for (const s_assignment& assignment : result) {
+        DOCTEST_CHECK(assignment.site >= 0);
+        finish = std::max(finish, assignment.finish_turns);
+    }
+    DOCTEST_CHECK(finish == 3); // Three at the empty colony, one behind the spy and the freighters.
+
+    COLONY_WORK::Assign_Jobs(sites, {{900, {4, -1}}}, &result);
+    DOCTEST_CHECK(result[0].finish_turns == 5); // The ship arrives after four turns.
 }

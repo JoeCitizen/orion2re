@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "config/config_loader.h"
+#include "one_turn_builds.h"
 
 namespace MAINSCR {
     int16_t all_tech_cheat = -1000;
@@ -11,6 +12,7 @@ namespace MAINSCR {
     int16_t all_ai_cheat = -1000;
     int16_t hi_score_cheat = -1000;
     int16_t cycle_player_cheat = -1000;
+    int16_t one_turn_builds_cheat = -1000;
     int16_t reload_config_command = -1000;
     int16_t reload_interface_command = -1000;
     int16_t last_field;
@@ -55,6 +57,9 @@ namespace MAINSCR {
         reload_interface_command = fields::Add_Multi_Hot_Key_Field("RI");
         if (MOX::game_type < 2) {
             cycle_player_cheat = fields::Add_Multi_Hot_Key_Field("X");
+        }
+        if (ONE_TURN_BUILDS::Is_Available()) {
+            one_turn_builds_cheat = fields::Add_Multi_Hot_Key_Field("HURRY");
         }
         leader_cheat = fields::Add_Multi_Hot_Key_Field("ALE");
         all_ai_cheat = fields::Add_Multi_Hot_Key_Field("ALLAI");

@@ -337,6 +337,7 @@ DOCTEST_TEST_CASE("main-screen RI registration reloads without consuming R") {
                                             "RE",
                                             "RI",
                                             "X",
+                                            "HURRY",
                                             "ALE",
                                             "ALLAI",
                                             "SCOR",

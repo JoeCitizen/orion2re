@@ -232,6 +232,7 @@ namespace MAINSCR {
     extern int16_t omniscience_cheat;
     extern int16_t all_ai_cheat;
     extern int16_t hi_score_cheat;
+    extern int16_t one_turn_builds_cheat;
     extern int16_t last_field;
 
     /**

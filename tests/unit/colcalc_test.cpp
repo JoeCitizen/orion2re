@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "doctest/doctest.h"
+#include "game/one_turn_builds.h"
 
 #include "game/build_queue.h"
 #include "game/colcalc.h"
@@ -1406,6 +1407,43 @@ DOCTEST_TEST_CASE("classic production completes at most one queued item") {
     DOCTEST_CHECK(colony->buildings[BUILDING_RESEARCH_LAB] == 0);
     DOCTEST_CHECK((colony->producing[0] == BUILDING_RESEARCH_LAB));
     DOCTEST_CHECK((colony->production_spent == 60));
+}
+
+DOCTEST_TEST_CASE("one-turn builds finish one item a turn for human players only") {
+    s_colony* colony = Prepare_Multiple_Products_(5);
+    MOX::game_type = 0;
+    MOX::player[0].cheated = 0;
+    MOX::player[0].objectives = PLAYER_OBJECTIVE_HUMAN;
+    DOCTEST_CHECK(COLCALC::Colony_N_Turns_To_Produce(colony) == -1);
+
+    ONE_TURN_BUILDS::enabled = true;
+    MOX::player[0].objectives = 0;
+    COLCALC::Apply_Production(colony);
+    DOCTEST_CHECK(colony->buildings[BUILDING_MARINE_BARRACKS] == 0);
+
+    MOX::player[0].objectives = PLAYER_OBJECTIVE_HUMAN;
+    MOX::game_type = 2;
+    COLCALC::Apply_Production(colony);
+    DOCTEST_CHECK(colony->buildings[BUILDING_MARINE_BARRACKS] == 0);
+    DOCTEST_CHECK(MOX::player[0].cheated == 0);
+
+    MOX::game_type = 0;
+    DOCTEST_CHECK(COLCALC::Colony_N_Turns_To_Produce(colony) == 1);
+    COLCALC::Apply_Production(colony);
+    DOCTEST_CHECK(colony->buildings[BUILDING_MARINE_BARRACKS] == 1);
+    DOCTEST_CHECK(colony->buildings[BUILDING_RESEARCH_LAB] == 0);
+    DOCTEST_CHECK((colony->production_spent == 0));
+    DOCTEST_CHECK(MOX::player[0].cheated == 1);
+
+    COLCALC::multibuild = 1;
+    colony->producing[1] = BUILDING_MARINE_BARRACKS;
+    COLCALC::Apply_Production(colony);
+    DOCTEST_CHECK(colony->buildings[BUILDING_RESEARCH_LAB] == 1);
+    DOCTEST_CHECK((colony->producing[0] == BUILDING_MARINE_BARRACKS));
+
+    COLCALC::multibuild = 0;
+    MOX::player[0].cheated = 0;
+    ONE_TURN_BUILDS::enabled = false;
 }
 
 DOCTEST_TEST_CASE("multibuild spends one production pool across queued items") {
