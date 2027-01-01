@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "fleet_create.h"
+
 namespace EVANHELP {
     s_help_box main_screen_help_list[25] = {
         {284, 542, 24, 616, 41},
@@ -411,6 +413,14 @@ namespace EVANHELP {
                     slot_offset_x + 0x196,
                     slot_offset_y + 0x72);
             }
+        }
+
+        if (FLEET_CREATE::Is_Button_Visible()) {
+            const s_animation_header* button = FLEET_CREATE::Button_Picture();
+            EVANHELP::fleet_screen_help_list[4].y2 = FLEET_CREATE::BUTTON_Y - 1;
+            EVANHELP::Append_Help_List(EVANHELP::fleet_screen_help_list, &help_list_count, 32, TEXTBOX::HELP_CREATE_FLEET,
+                FLEET_CREATE::BUTTON_X, FLEET_CREATE::BUTTON_Y,
+                (int16_t)(FLEET_CREATE::BUTTON_X + button->width), (int16_t)(FLEET_CREATE::BUTTON_Y + button->height));
         }
 
         MAINMENU::Set_Main_Menu_Screen_Help_List_Aux(EVANHELP::fleet_screen_help_list, help_list_count);

@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "string_overrides.h"
 
+#include "fleet_create.h"
 #include "fleet_refit.h"
 
 namespace LOADER {
@@ -95,6 +96,7 @@ namespace LOADER {
             *target = (s_animation_header*)farload::Far_Reload_Next(filename, entry, picture_pool);
         });
         FLEET_REFIT::Forget_Button_Pictures();
+        FLEET_CREATE::Forget_Button_Picture();
         MOX::moveable_box_pict[14] = nullptr;
         MOX::star_width = MOX::star_height = 0x21;
         SYS::sys_data_buffer = allocate::Allocate_Next_Block(picture_pool, 0xDC);

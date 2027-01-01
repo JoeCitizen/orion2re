@@ -35,6 +35,12 @@ namespace TEXTBOX {
                     "The work is then shared between your colonies: idle ones first, then those with the most production. "
                     "The ships travel to their colonies, and each refit starts when its ship arrives. "
                     "Sending a ship somewhere else cancels its refit.");
+            } else if (help_id == HELP_CREATE_FLEET) {
+                snprintf(record->title, sizeof(record->title), "Create Fleet");
+                snprintf(record->body, sizeof(record->body),
+                    "Orders many warships at once. You choose how many to build of each of your designs. "
+                    "The work is then shared between your colonies so that the whole order is finished soon, with idle colonies first. "
+                    "Ships are built after the projects already in each build queue, and ahead of housing and trade goods.");
             } else {
                 return false;
             }

@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+#include "colony_work.h"
+
 // Refits a whole fleet: shares the ships between colonies, sends them there and starts each
 // refit when its ship arrives.
 namespace FLEET_REFIT {
@@ -48,6 +50,9 @@ namespace FLEET_REFIT {
     // True if the current player has the technology for refits.
     bool Can_Player_Refit(int16_t player_idx);
     e_refit_status Ship_Status(int16_t ship_idx, const s_ship_design* design);
+
+    // COLONY_WORK::Find_Sites, with the work that refit orders for other ships will bring.
+    void Find_Sites(int16_t player_idx, std::span<const int16_t> ships, std::vector<COLONY_WORK::s_site>* sites);
 
     // design_choice holds a saved design index for each hull size, or KEEP_SHIPS.
     void Make_Plan(std::span<const int16_t> ships, const int8_t (&design_choice)[SHIP_SIZE_COUNT], s_plan* plan);

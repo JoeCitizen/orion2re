@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "fleet_create.h"
+
 namespace FLT1 {
 
     int16_t fleet_screen_bad_ship_id;
@@ -360,6 +362,8 @@ namespace FLT1 {
             graphics::Reset_Window();
         }
 
+        FLEET_CREATE::Draw_Button();
+
         FLT1::Draw_Fltscrn_Relocation_Lines(SCREEN_FLEET);
         FLT1::Draw_Fltscrn_Ship_Destination_Lines(SCREEN_FLEET);
         MOVEBOX::Draw_Galaxy_Map_Box(nullptr, nullptr, 15, 52, 305, 182, 0, 0, 0, 0, 1, -1);
@@ -493,6 +497,7 @@ namespace FLT1 {
 
         int16_t btn_relocate, btn_scrap, btn_close, btn_scroll_up, btn_scroll_down;
         int16_t btn_next_ship, btn_prev_ship, btn_add_officers, btn_all_ships, btn_scroll_field;
+        int16_t btn_create_fleet = FLEET_CREATE::Add_Button_Field();
 
         Add_Fleet_Screen_Fields(&btn_relocate, &btn_scrap, &btn_close, &btn_scroll_up, &btn_scroll_down, &btn_next_ship, &btn_prev_ship, &btn_add_officers, &btn_all_ships, &btn_scroll_field);
 
@@ -656,6 +661,11 @@ namespace FLT1 {
                 MOX::scanned_big_ship = -1;
             }
 
+            if (input == btn_create_fleet) {
+                FLEET_CREATE::Order_Fleet();
+                MOX::draw_fleet_screen_to_back = 1;
+            }
+
             if (input == btn_add_officers) {
                 if (MOX::add_officers_button == 0) {
                     char msg_buf_79[200];
@@ -736,7 +746,13 @@ namespace FLT1 {
                 MOX::scanned_big_ship = -1;
             }
 
+            // The button shares its place with the details of the ship that was last pointed at.
+            const int16_t mouse_x = mouse::Pointer_X();
+            const int16_t mouse_y = mouse::Pointer_Y();
+            if (mouse_x >= 15 && mouse_x <= 320 && mouse_y >= 282 && mouse_y <= 465) MOX::scanned_big_ship = -1;
+
             fields::Clear_Fields();
+            btn_create_fleet = FLEET_CREATE::Add_Button_Field();
             Add_Fleet_Screen_Fields(&btn_relocate, &btn_scrap, &btn_close, &btn_scroll_up, &btn_scroll_down, &btn_next_ship, &btn_prev_ship, &btn_add_officers, &btn_all_ships, &btn_scroll_field);
 
             if (reinit_scroll) {

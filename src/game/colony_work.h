@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <span>
+#include <string>
 #include <vector>
 
 // Shares one-off jobs, such as ship refits or new ships, between an empire's colonies.
@@ -10,6 +12,7 @@ namespace COLONY_WORK {
         bool idle;        // Nothing is being built except housing or trade goods.
         int32_t capacity; // Production per turn after maintenance.
         int32_t backlog;  // Production to finish before a new job can start.
+        int16_t free_slots = 0; // Room for new jobs in the build queue.
     };
 
     struct s_job {
@@ -32,6 +35,13 @@ namespace COLONY_WORK {
     // Gives each job a site, most expensive job first. Idle colonies come first, then higher
     // capacity. A colony that would finish far later than the best one is passed over.
     void Assign_Jobs(std::vector<s_site> sites, const std::vector<s_job>& jobs, std::vector<s_assignment>* assignments);
+
+    // The same for jobs that enter the build queues at once, so each needs a free slot. Idle
+    // colonies still come first, but only as far as that hardly delays the whole order.
+    void Assign_To_Queues(const std::vector<s_site>& sites, const std::vector<s_job>& jobs, std::vector<s_assignment>* assignments);
+
+    // Lists colonies by name with the number of times each occurs.
+    std::string Colony_List_Text(std::span<const int16_t> colonies);
 
     // The queue position a new one-off job would take, or -1 if it has to wait.
     // Jobs go ahead of housing, trade goods and repeat builds, because those never end.

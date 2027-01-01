@@ -767,6 +767,10 @@ orion2re_add_game_test(test_colony_work
     tests/unit/colony_work_test.cpp
 )
 
+orion2re_add_game_test(test_fleet_create
+    tests/unit/fleet_create_test.cpp
+)
+
 orion2re_add_game_test(test_fleet_refit
     tests/unit/fleet_refit_test.cpp
 )

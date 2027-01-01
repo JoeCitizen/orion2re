@@ -167,6 +167,23 @@ Hover over a ship in the fleet window to see whether it is on its way to a refit
 
 As with a refit ordered at a colony, captured ships and Loknar's Avenger can't be refitted. The button is not available in network games.
 
+### Create Fleet
+
+Open the **Fleets** screen and click **Create Fleet** (hotkey `F`) to order many warships at once. The button is in the panel at the lower left, where the details of a ship appear while you point at it; move the mouse back to the panel to see the button again.
+
+The window lists your warship designs with their size and cost. Click **+** or **-** to change how many to build, or right-click them for steps of five. Right-click a design's name to see its details. The summary shows the total production, when the first and the last ship will be done, which colonies do the work, and the command points the ships need. Points that the ships you are already building will use are not counted as free. If the order needs more than you have, the summary shows the extra cost per turn. Mind your treasury: an empire that runs out of BC loses ships.
+
+The order is shared out so that the whole fleet is ready soon:
+
+- The most expensive ships are placed first.
+- Idle colonies come first, then those with more production, as long as that delays the whole order by no more than about a quarter. Housing and trade goods count as idle.
+- Ships are built after the projects already in a colony's build queue and ahead of housing, trade goods and repeat builds. Nothing is removed from a queue.
+- Blockaded colonies, outposts and colonies without the orbital base that a large ship needs are not used.
+
+A build queue holds seven projects. Ships that don't fit are counted in the summary and not ordered. Once ordered, the ships are ordinary projects that you can move, buy or remove at each colony. They appear at the colony that builds them, or at the star you chose with **Relocate**.
+
+The button is not available in network games.
+
 ### Influence Overlay
 
 Press Alt+V on the main map to cycle through:

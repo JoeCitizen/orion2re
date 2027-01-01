@@ -56,19 +56,6 @@ namespace FLEET_REFIT {
             return (uint8_t)move_info.turns_left;
         }
 
-        // The sites, including the work that refit orders for other ships will bring to them.
-        void Find_Refit_Sites_(int16_t player_idx, std::span<const int16_t> ships, std::vector<COLONY_WORK::s_site>* sites) {
-            COLONY_WORK::Find_Sites(player_idx, sites);
-            for (const s_order& order : orders) {
-                if (order.owner != player_idx || std::find(ships.begin(), ships.end(), order.ship_idx) != ships.end()) continue;
-                for (COLONY_WORK::s_site& site : *sites) {
-                    if (MOX::colony[site.colony_idx].planet == order.planet_idx) {
-                        COLONY_WORK::Add_Backlog(&site, Refit_Cost_(order.ship_idx, &order.design));
-                    }
-                }
-            }
-        }
-
         COLONY_WORK::s_job Refit_Job_(int16_t ship_idx, int32_t cost, const std::vector<COLONY_WORK::s_site>& sites, bool* in_flux) {
             COLONY_WORK::s_job job = {cost, {}};
             const int16_t product = COLBLDG::Colony_Production_From_Ship_Index(ship_idx);
@@ -152,7 +139,7 @@ namespace FLEET_REFIT {
             }
 
             std::vector<COLONY_WORK::s_site> sites;
-            Find_Refit_Sites_(order->owner, {&order->ship_idx, 1}, &sites);
+            Find_Sites(order->owner, {&order->ship_idx, 1}, &sites);
 
             bool in_flux = false;
             const std::vector<COLONY_WORK::s_job> jobs = {
@@ -168,6 +155,18 @@ namespace FLEET_REFIT {
             return true;
         }
     } // namespace
+
+    void Find_Sites(int16_t player_idx, std::span<const int16_t> ships, std::vector<COLONY_WORK::s_site>* sites) {
+        COLONY_WORK::Find_Sites(player_idx, sites);
+        for (const s_order& order : orders) {
+            if (order.owner != player_idx || std::find(ships.begin(), ships.end(), order.ship_idx) != ships.end()) continue;
+            for (COLONY_WORK::s_site& site : *sites) {
+                if (MOX::colony[site.colony_idx].planet == order.planet_idx) {
+                    COLONY_WORK::Add_Backlog(&site, Refit_Cost_(order.ship_idx, &order.design));
+                }
+            }
+        }
+    }
 
     bool Is_Available() {
         // Network games exchange only the original player orders, so these would go out of step.
@@ -192,7 +191,7 @@ namespace FLEET_REFIT {
         if (ships.empty()) return;
         const int16_t player_idx = MOX::ship[ships[0]].owner;
         std::vector<COLONY_WORK::s_site> sites;
-        Find_Refit_Sites_(player_idx, ships, &sites);
+        Find_Sites(player_idx, ships, &sites);
 
         std::vector<COLONY_WORK::s_job> jobs;
         std::vector<s_planned_refit> candidates;

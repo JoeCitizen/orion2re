@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "colony_work.h"
 #include "fleet_refit.h"
 
 // The Refit Fleet window: one line for each ship size in the selection, and a summary of
@@ -70,29 +71,18 @@ namespace FLEET_REFIT {
             if (plan->refits.empty()) {
                 Append_(&text, "No ships will be refitted.");
             } else {
-                std::vector<std::pair<int16_t, int>> colonies;
+                std::vector<int16_t> colonies;
                 int32_t cost = 0;
                 int32_t last_finish = 0;
                 for (const s_planned_refit& refit : plan->refits) {
                     cost += refit.cost;
                     last_finish = std::max(last_finish, refit.finish_turns);
-                    auto it = std::find_if(colonies.begin(), colonies.end(), [&](const auto& entry) { return entry.first == refit.colony_idx; });
-                    if (it == colonies.end()) {
-                        colonies.push_back({refit.colony_idx, 1});
-                    } else {
-                        ++it->second;
-                    }
+                    colonies.push_back(refit.colony_idx);
                 }
                 const int count = (int)plan->refits.size();
                 Append_(&text, std::to_string(count) + (count == 1 ? " ship" : " ships") + " to refit for " + std::to_string(cost) +
                         " production. All done in about " + std::to_string(last_finish) + (last_finish == 1 ? " turn." : " turns."));
-                std::string list;
-                for (const auto& [colony_idx, ship_count] : colonies) {
-                    if (!list.empty()) list += ", ";
-                    list += HACCESS::Get_Planet_Name(MOX::colony[colony_idx].planet);
-                    list += " (" + std::to_string(ship_count) + ")";
-                }
-                Append_(&text, list);
+                Append_(&text, COLONY_WORK::Colony_List_Text(colonies));
             }
             const int special = plan->skipped[REFIT_CAPTURED] + plan->skipped[REFIT_SPECIAL_SHIP];
             if (special > 0) Append_(&text, std::to_string(special) + " captured or special: can't be refitted.");

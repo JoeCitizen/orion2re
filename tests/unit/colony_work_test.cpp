@@ -51,6 +51,38 @@ DOCTEST_TEST_CASE("A job that no colony can do is left unassigned") {
     DOCTEST_CHECK(Assign_({}, {{10, {}}})[0].site == -1);
 }
 
+DOCTEST_TEST_CASE("New builds need a free queue slot") {
+    std::vector<s_assignment> result;
+    const s_job job = {100, {0, 0}};
+    COLONY_WORK::Assign_To_Queues({{0, true, 100, 0, 1}, {1, false, 10, 0, 2}}, {job, job, job, job}, &result);
+    DOCTEST_CHECK(result[0].site == 0);
+    DOCTEST_CHECK(result[1].site == 1);
+    DOCTEST_CHECK(result[2].site == 1);
+    DOCTEST_CHECK(result[3].site == -1);
+}
+
+DOCTEST_TEST_CASE("Idle colonies come first unless the whole order would suffer") {
+    std::vector<s_assignment> result;
+    // Both need 10 turns.
+    COLONY_WORK::Assign_To_Queues({{0, false, 50, 400, 6}, {1, true, 10, 0, 7}}, {{100, {0, 0}}}, &result);
+    DOCTEST_CHECK(result[0].site == 1);
+    // Here it needs 20 turns.
+    COLONY_WORK::Assign_To_Queues({{0, false, 50, 400, 6}, {1, true, 5, 0, 7}}, {{100, {0, 0}}}, &result);
+    DOCTEST_CHECK(result[0].site == 0);
+}
+
+DOCTEST_TEST_CASE("A large order is finished about as soon as the colonies allow") {
+    std::vector<s_assignment> result;
+    const s_job job = {100, {0, 0, 0}};
+    COLONY_WORK::Assign_To_Queues({{0, true, 50, 0, 7}, {1, true, 25, 0, 7}, {2, false, 25, 0, 7}}, std::vector<s_job>(8, job), &result);
+    int32_t finish = 0;
+    for (const s_assignment& assignment : result) {
+        DOCTEST_CHECK(assignment.site >= 0);
+        finish = std::max(finish, assignment.finish_turns);
+    }
+    DOCTEST_CHECK(finish == 8);
+}
+
 DOCTEST_TEST_CASE("Colonies that can't work are not listed") {
     test::s_game_state game;
     MOX::NUM_PLAYERS = 2;
@@ -79,6 +111,8 @@ DOCTEST_TEST_CASE("Colonies that can't work are not listed") {
     DOCTEST_CHECK(sites[1].colony_idx == 5);
     DOCTEST_CHECK(sites[1].idle); // Trade goods are only a filler.
     DOCTEST_CHECK(sites[1].backlog == 0);
+    DOCTEST_CHECK(sites[0].free_slots == 7);
+    DOCTEST_CHECK(sites[1].free_slots == 6);
 }
 
 DOCTEST_TEST_CASE("New work goes behind real projects and ahead of endless ones") {
