@@ -2,6 +2,7 @@
 
 #include "build_queue.h"
 #include "colony_work.h"
+#include "one_turn_builds.h"
 
 namespace COLONY_WORK {
     namespace {
@@ -11,9 +12,13 @@ namespace COLONY_WORK {
             return work <= 0 ? 0 : (work + capacity - 1) / capacity;
         }
 
+        int32_t Work_(const s_site& site, int32_t cost) {
+            return site.one_turn_jobs ? 1 : cost;
+        }
+
         int32_t Finish_Turns_(const s_site& site, const s_job& job, int16_t arrival) {
             const int32_t start = std::max<int32_t>(arrival, Turns_(site.backlog, site.capacity));
-            return start + std::max(1, Turns_(job.cost, site.capacity));
+            return start + std::max(1, Turns_(Work_(site, job.cost), site.capacity));
         }
 
         int32_t Latest_Reasonable_Finish_(int32_t best_finish) {
@@ -112,15 +117,21 @@ namespace COLONY_WORK {
             site.colony_idx = colony_idx;
             site.capacity = (int32_t)colony->production[ECON_INDUSTRY] -
                 (int32_t)colony->maintenance[ECON_INDUSTRY];
+            if (ONE_TURN_BUILDS::Applies_To(player_idx)) {
+                site.one_turn_jobs = true;
+                site.capacity = 1;
+            }
             if (site.capacity <= 0) continue;
 
             const int jobs_ahead = Work_Ahead_(colony);
             site.idle = colony->producing[0] == COLONY_PRODUCTION_NONE ||
                 BUILD_QUEUE::Colony_Production_Is_Continuous_Project(colony->producing[0]);
             for (int slot = 0; slot < jobs_ahead; ++slot) {
-                site.backlog += COLCALC::Colony_Product_Cost(colony, colony->producing[slot]);
+                site.backlog += Work_(site, COLCALC::Colony_Product_Cost(colony, colony->producing[slot]));
             }
-            site.backlog = std::max(0, site.backlog - colony->production_spent - colony->bought_outright);
+            if (!site.one_turn_jobs) {
+                site.backlog = std::max(0, site.backlog - colony->production_spent - colony->bought_outright);
+            }
             if (Insertion_Slot(colony) >= 0) {
                 site.free_slots = (int16_t)(QUEUE_CAPACITY - Queue_Length_(colony));
             }
@@ -130,7 +141,7 @@ namespace COLONY_WORK {
 
     void Add_Backlog(s_site* site, int32_t cost) {
         site->idle = false;
-        site->backlog += cost;
+        site->backlog += Work_(*site, cost);
         if (site->free_slots > 0) --site->free_slots;
     }
 

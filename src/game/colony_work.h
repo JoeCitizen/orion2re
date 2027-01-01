@@ -13,6 +13,7 @@ namespace COLONY_WORK {
         int32_t capacity; // Production per turn after maintenance.
         int32_t backlog;  // Production to finish before a new job can start.
         int16_t free_slots = 0; // Room for new jobs in the build queue.
+        bool one_turn_jobs = false; // Each job takes a turn whatever it costs. Capacity is 1 and the backlog counts jobs.
     };
 
     struct s_job {

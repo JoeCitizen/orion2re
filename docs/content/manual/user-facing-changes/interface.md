@@ -184,6 +184,15 @@ A build queue holds seven projects. Ships that don't fit are counted in the summ
 
 The button is not available in network games.
 
+### One-turn Builds
+
+This cheat is for testing. On the main screen, hold Alt and type HURRY to turn it on, and again to turn it off. While it is on, every colony of a human player finishes the first item in its build queue each turn, whatever its production and the item's cost. That includes buildings, ships and refits. Build times on the colony, build, Colonies, Refit Fleet and Create Fleet screens change to match. Costs in production and BC are shown unchanged. Computer players are not affected.
+
+Housing and trade goods run on as usual, because they never finish. A repeat build makes one item each turn.
+
+The cheat is off when the game starts and is not stored in saved games. It is not available in network games. A build that it finishes early marks the player as a cheater, like the original cheat codes, so the score does not count for the Hall of Fame.
+
+
 ### Influence Overlay
 
 Press Alt+V on the main map to cycle through:

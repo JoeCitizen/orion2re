@@ -32,6 +32,7 @@ Keys are not case-sensitive unless a modifier is shown. Some screens also provid
 | `I` | Open Info. |
 | Alt+V | Cycle influence off, filled with borders, and borders only. |
 | Alt+Q | Quit without saving. |
+| Alt+`HURRY` | Turn [one-turn builds](../user-facing-changes/interface.md#one-turn-builds), a cheat for testing, on or off. |
 
 F10 shows or hides the [internal debugger](../advanced-tools/debugger.md) instead of saving when `interface debugger_enabled = true;` and debugger support is present in the build. The setting requires a restart. The debugger is intended for testing and experimentation rather than normal play.
 

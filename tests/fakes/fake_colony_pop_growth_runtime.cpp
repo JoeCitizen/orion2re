@@ -232,6 +232,7 @@ namespace orion2re::lua::game {
 } // namespace orion2re::lua::game
 
 namespace MOX {
+    int8_t game_type;
     int16_t NUM_COLONIES = 1;
     int16_t NUM_PLAYERS = 1;
     int16_t NUM_STARS = 0;
