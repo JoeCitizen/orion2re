@@ -8,6 +8,11 @@
 // one shield class ahead.
 // Nothing here reads rival empires, so the result cannot leak unscouted information.
 // All combat figures come from the live tech and combat tables, so mods are respected.
+//
+// Weapon space is shared out between roles so that one design can take on fleets and
+// planets alike: a main battery, a second battery of the other kind (beams are weakened
+// by range and beam defense, missiles and torpedoes by jammers and point defense), bombs
+// and point defense.
 namespace DESIGN {
     namespace {
         // Length of the exchange used to weigh burst fire, ammunition, recharge and repair.
@@ -16,6 +21,13 @@ namespace DESIGN {
         constexpr double MISSILE_INTERCEPTED_SHARE = 0.3;
         constexpr double MINIMUM_DAMAGE_TAKEN = 0.05;
         constexpr int32_t POINT_DEFENSE_SPACE_PERCENT = 10;
+        constexpr int32_t BOMB_SPACE_PERCENT = 15;
+        constexpr int32_t SECOND_BATTERY_SPACE_PERCENT = 20;
+        // Where a share is too small for even one weapon, one is fitted anyway within these limits.
+        constexpr int32_t SINGLE_BOMB_SPACE_PERCENT = 40;
+        constexpr int32_t SINGLE_POINT_DEFENSE_SPACE_PERCENT = 20;
+        // A second battery weaker than this, for its space, would be dead weight.
+        constexpr double SECOND_BATTERY_MINIMUM_EFFICIENCY = 0.05;
         constexpr int16_t MAX_WEAPONS_PER_SLOT = 99;
         constexpr int16_t ENGAGEMENT_RANGES[] = {1, 3, 5};
 
@@ -75,6 +87,13 @@ namespace DESIGN {
             int32_t unit_space;
             int32_t unit_cost;
             double firepower;
+        };
+
+        struct s_loadout {
+            s_weapon_choice main;
+            s_weapon_choice second;
+            s_weapon_choice bombs;
+            s_weapon_choice point_defense;
         };
 
         bool Is_Researched(int16_t tech_app_id) {
@@ -314,13 +333,13 @@ namespace DESIGN {
             *best = {type, arc, ammo, mods, count, unit_space, unit_cost, firepower};
         }
 
-        // Tries every researched beam, missile and torpedo with every permitted set of mods.
-        s_weapon_choice Best_Main_Weapon(const s_mirror_opponent* opponent, int32_t space) {
+        // Tries every researched beam, or every missile and torpedo, with every permitted set of mods.
+        s_weapon_choice Best_Battery(const s_mirror_opponent* opponent, int32_t space, bool beams) {
             s_weapon_choice best = {};
             for (int16_t type = 1; type <= WEAPON_TRACTOR_BEAM; ++type) {
                 const s_tech_weapon_data& weapon = TECHDATA::weapons[type];
                 const bool beam = weapon.type == WEAPON_TYPE_BEAM;
-                if (!Is_Researched((int16_t)weapon.tech_app_id) ||
+                if (beam != beams || !Is_Researched((int16_t)weapon.tech_app_id) ||
                     (!beam && weapon.type != WEAPON_TYPE_MISSILE && weapon.type != WEAPON_TYPE_TORPEDO)) {
                     continue;
                 }
@@ -346,20 +365,103 @@ namespace DESIGN {
             return best;
         }
 
-        int16_t Researched_Point_Defense_Weapon() {
-            const int16_t type = INITSHIP::Best_Point_Defense_Weapon_By_Size(MOX::PLAYER_NUM);
-            // The lookup falls back to lasers even when they have not been researched.
-            return Is_Researched((int16_t)TECHDATA::weapons[type].tech_app_id) &&
-                    (Researched_Mods(type) & WEAPON_MOD_FLAG_POINT_DEFENSE) != 0
-                ? type
-                : (int16_t)WEAPON_NO_WEAPONS;
+        s_weapon_choice Weapon_Without_Count(int16_t type, uint16_t mods) {
+            s_weapon_choice weapon = {};
+            weapon.type = type;
+            weapon.arc = WEAPON_FIRING_ARC_360;
+            weapon.mods = mods;
+            weapon.unit_space = Weapon_Space(MOX::PLAYER_NUM, type, 1, weapon.arc, 0, (int16_t)mods);
+            return weapon;
         }
 
-        int32_t Main_Weapon_Space(int32_t free_space, int16_t point_defense) {
-            if (point_defense == WEAPON_NO_WEAPONS || MOX::design->ship_size < SHIP_SIZE_LARGE) {
-                return free_space;
+        s_weapon_choice Point_Defense_Weapon() {
+            const int16_t type = INITSHIP::Best_Point_Defense_Weapon_By_Size(MOX::PLAYER_NUM);
+            // The lookup falls back to lasers even when they have not been researched.
+            if (!Is_Researched((int16_t)TECHDATA::weapons[type].tech_app_id) ||
+                (Researched_Mods(type) & WEAPON_MOD_FLAG_POINT_DEFENSE) == 0) {
+                return {};
             }
-            return free_space - free_space * POINT_DEFENSE_SPACE_PERCENT / 100;
+            return Weapon_Without_Count(type, WEAPON_MOD_FLAG_POINT_DEFENSE);
+        }
+
+        // Picks the bomb that does most for its space against a planet behind the best
+        // shield the player could build. Biological weapons are left to the player: they
+        // spare buildings and carry a diplomatic price.
+        s_weapon_choice Bomb_Weapon() {
+            int32_t planet_shield = 0;
+            for (const auto& shield : TECHDATA::planetary_shields) {
+                if (Is_Researched((int16_t)shield.tech_app_id)) {
+                    planet_shield = std::max<int32_t>(planet_shield, shield.absorption);
+                }
+            }
+
+            s_weapon_choice best = {};
+            for (int16_t type = 1; type <= WEAPON_TRACTOR_BEAM; ++type) {
+                const s_tech_weapon_data& bomb = TECHDATA::weapons[type];
+                if (bomb.type != WEAPON_TYPE_BOMB || (bomb.natural_mods & WEAPON_NATURAL_FLAG_BIOLOGICAL) != 0 ||
+                    !Is_Researched((int16_t)bomb.tech_app_id)) {
+                    continue;
+                }
+                int32_t damage = 0;
+                for (int32_t roll = bomb.min_damage; roll <= bomb.max_damage; ++roll) {
+                    damage += std::max(0, roll - planet_shield);
+                }
+                s_weapon_choice candidate = Weapon_Without_Count(type, 0);
+                candidate.firepower = (double)damage / (bomb.max_damage - bomb.min_damage + 1) / candidate.unit_space;
+                if (best.type == WEAPON_NO_WEAPONS || candidate.firepower >= best.firepower) {
+                    best = candidate;
+                }
+            }
+            return best;
+        }
+
+        int32_t Mount_(s_weapon_choice* weapon, int32_t space) {
+            if (weapon->type == WEAPON_NO_WEAPONS || space < weapon->unit_space) {
+                return 0;
+            }
+            const int32_t count = space / weapon->unit_space;
+            weapon->count += count;
+            return count * weapon->unit_space;
+        }
+
+        int32_t Role_Space(const s_weapon_choice& weapon, int32_t free_space, int32_t share_percent, int32_t single_percent) {
+            const int32_t share = free_space * share_percent / 100;
+            return weapon.unit_space <= free_space * single_percent / 100 ? std::max(share, weapon.unit_space) : share;
+        }
+
+        // Shares out the free space and returns the firepower against ships.
+        double Arm_(const s_mirror_opponent* opponent, int32_t free_space, s_loadout* loadout) {
+            loadout->main = {};
+            loadout->second = {};
+            loadout->bombs.count = 0;
+            loadout->point_defense.count = 0;
+
+            const int16_t hull = MOX::design->ship_size;
+            int32_t space = free_space;
+            if (hull >= SHIP_SIZE_MEDIUM) {
+                space -= Mount_(&loadout->bombs, Role_Space(loadout->bombs, free_space, BOMB_SPACE_PERCENT, SINGLE_BOMB_SPACE_PERCENT));
+            }
+            if (hull >= SHIP_SIZE_LARGE) {
+                space -= Mount_(&loadout->point_defense, Role_Space(loadout->point_defense, free_space, POINT_DEFENSE_SPACE_PERCENT, SINGLE_POINT_DEFENSE_SPACE_PERCENT));
+            }
+
+            const s_weapon_choice beam = Best_Battery(opponent, space, true);
+            const s_weapon_choice missile = Best_Battery(opponent, space, false);
+            const bool beams_lead = beam.firepower >= missile.firepower;
+            loadout->main = beams_lead ? beam : missile;
+            const s_weapon_choice& other = beams_lead ? missile : beam;
+            if (hull >= SHIP_SIZE_LARGE && other.firepower >= loadout->main.firepower * SECOND_BATTERY_MINIMUM_EFFICIENCY) {
+                const s_weapon_choice second = Best_Battery(opponent, free_space * SECOND_BATTERY_SPACE_PERCENT / 100, !beams_lead);
+                if (second.count > 0) {
+                    loadout->second = second;
+                    loadout->main = Best_Battery(opponent, space - second.count * second.unit_space, beams_lead);
+                }
+            }
+
+            space -= loadout->main.count * loadout->main.unit_space + loadout->second.count * loadout->second.unit_space;
+            space -= Mount_(&loadout->point_defense, space);
+            Mount_(&loadout->bombs, space);
+            return loadout->main.firepower + loadout->second.firepower;
         }
 
         double Survivability(const s_mirror_opponent* opponent) {
@@ -424,33 +526,33 @@ namespace DESIGN {
 
         // Rates the specials on the design together with the best weapons for the space left.
         // Returns a negative value when they do not fit.
-        double Rate_Specials(const s_mirror_opponent* opponent, int16_t best_shield, int16_t point_defense, s_weapon_choice* weapon) {
+        double Rate_Specials(const s_mirror_opponent* opponent, int16_t best_shield, s_loadout* loadout) {
             MOX::design->shield = best_shield;
             Has_Damper_Field(); // Removes the shield when the two cannot be combined.
             const int32_t free_space = Free_Space();
             if (free_space < 0) {
                 return -1.0;
             }
-            *weapon = Best_Main_Weapon(opponent, Main_Weapon_Space(free_space, point_defense));
-            double firepower = weapon->firepower;
+            double firepower = Arm_(opponent, free_space, loadout);
             if (Has_Special(SPECIAL_TIME_WARP_FACILITATOR)) {
                 firepower *= 2.0;
             }
             return (1.0 + firepower) * Survivability(opponent);
         }
 
-        void Add_Weapon_(int16_t type, int16_t arc, int16_t ammo, uint16_t mods, int32_t count) {
+        void Add_Weapon_(const s_weapon_choice& weapon) {
             s_current_design* design = MOX::design;
+            int32_t count = weapon.count;
             for (int i = 0; i < 8 && count > 0; ++i) {
                 if (design->weapon_type[i] != WEAPON_NO_WEAPONS) {
                     continue;
                 }
                 const int16_t mounted = (int16_t)std::min<int32_t>(count, MAX_WEAPONS_PER_SLOT);
-                design->weapon_type[i] = type;
+                design->weapon_type[i] = weapon.type;
                 design->weapon_count[i] = mounted;
-                design->weapon_firing_arc[i] = (int8_t)arc;
-                design->weapon_ammo[i] = (int8_t)ammo;
-                design->weapon_specials[i] = mods;
+                design->weapon_firing_arc[i] = (int8_t)weapon.arc;
+                design->weapon_ammo[i] = (int8_t)weapon.ammo;
+                design->weapon_specials[i] = weapon.mods;
                 count -= mounted;
             }
         }
@@ -481,6 +583,8 @@ namespace DESIGN {
             } else if (Special_Is_Researched(SPECIAL_ECM_JAMMER)) {
                 opponent.missile_evasion = CMBTMIS::missile_defense.ecm_jammer_missile_defense;
             }
+            // Jammers cost space, so only some of the ships met will carry one.
+            opponent.missile_evasion /= 2;
             return opponent;
         }
     } // namespace
@@ -500,7 +604,9 @@ namespace DESIGN {
         Clear_Specials_();
 
         const s_mirror_opponent opponent = Mirror_Opponent();
-        const int16_t point_defense = Researched_Point_Defense_Weapon();
+        s_loadout loadout = {};
+        loadout.bombs = Bomb_Weapon();
+        loadout.point_defense = Point_Defense_Weapon();
 
         int slot = 0;
         if (Special_Is_Researched(SPECIAL_BATTLE_PODS)) {
@@ -508,43 +614,39 @@ namespace DESIGN {
         }
 
         // Add whichever special helps most until none is worth the weapons it displaces.
-        s_weapon_choice weapon = {};
-        double rating = Rate_Specials(&opponent, best_shield, point_defense, &weapon);
+        double rating = Rate_Specials(&opponent, best_shield, &loadout);
         for (; slot < 8; ++slot) {
             int16_t best_special = SPECIAL_NO_SPECIAL;
-            s_weapon_choice best_weapon = {};
+            s_loadout best_loadout = loadout;
             for (const int16_t special_idx : COMBAT_SPECIALS) {
                 if (!Special_Can_Be_Added(special_idx)) {
                     continue;
                 }
-                s_weapon_choice candidate = {};
+                s_loadout candidate = loadout;
                 design->special_devices[slot] = special_idx;
-                const double candidate_rating = Rate_Specials(&opponent, best_shield, point_defense, &candidate);
+                const double candidate_rating = Rate_Specials(&opponent, best_shield, &candidate);
                 design->special_devices[slot] = SPECIAL_NO_SPECIAL;
                 design->shield = best_shield;
                 Has_Damper_Field();
                 if (candidate_rating > rating) {
                     rating = candidate_rating;
                     best_special = special_idx;
-                    best_weapon = candidate;
+                    best_loadout = candidate;
                 }
             }
             if (best_special == SPECIAL_NO_SPECIAL) {
                 break;
             }
             design->special_devices[slot] = best_special;
-            weapon = best_weapon;
+            loadout = best_loadout;
         }
         design->shield = best_shield;
         Has_Damper_Field();
 
-        int32_t space = Free_Space();
-        Add_Weapon_(weapon.type, weapon.arc, weapon.ammo, weapon.mods, weapon.count);
-        space -= weapon.count * weapon.unit_space;
-        if (point_defense != WEAPON_NO_WEAPONS) {
-            const int32_t unit_space = Weapon_Space(player_idx, point_defense, 1, WEAPON_FIRING_ARC_360, 0, WEAPON_MOD_FLAG_POINT_DEFENSE);
-            Add_Weapon_(point_defense, WEAPON_FIRING_ARC_360, 0, WEAPON_MOD_FLAG_POINT_DEFENSE, space / unit_space);
-        }
+        Add_Weapon_(loadout.main);
+        Add_Weapon_(loadout.second);
+        Add_Weapon_(loadout.bombs);
+        Add_Weapon_(loadout.point_defense);
 
         Update_Calculated_Design_Data(player_idx);
     }

@@ -245,9 +245,20 @@ The above screenshot shows stats of a Battleship fully loaded with weapons & sp
 
 The **Auto** button beside the ship's name (hotkey `A`) fills the selected hull with the strongest all-round warship your technology allows. It replaces the current weapons and special systems and keeps the hull size, name and picture. Nothing is final until you press **Build**; **Cancel** restores the old design. It also works when refitting.
 
-Every combination of researched beam, missile and torpedo with its permitted modifications is compared, together with the special systems that matter in a fleet battle. The design is measured against a ship of the same hull using your own technology with a shield one class better, so it does not reveal anything about your rivals. Battle Pods are always fitted when available, and Cruisers and larger reserve about a tenth of their free space for point defense.
+Designs are meant to cope with both fleets and planets. On Cruisers and larger, the weapon space is shared out as follows:
 
-Production cost is not considered. Bombs and equipment for boarding, scouting, movement or long range are left out because they depend on the mission; add them by hand.
+| Role | Share of weapon space |
+| --- | --- |
+| Main guns: your best beam, missile or torpedo | the rest, about 55% |
+| Second battery of the other kind (missiles or torpedoes beside beams, or the reverse) | 20% |
+| Bombs | 15% |
+| Point defense | 10% |
+
+The second battery is left out when it could barely hurt a well-shielded ship. Destroyers carry a main gun and at least one bomb where it fits, and Frigates concentrate on a single gun.
+
+Within those shares, every permitted combination of weapon modifications is compared, together with the special systems that matter in a fleet battle. The design is measured against a ship of the same hull using your own technology with a shield one class better, so it does not reveal anything about your rivals. Battle Pods are always fitted when available.
+
+Production cost is not considered. Biological weapons, fighters, and equipment for boarding, scouting, movement or long range are left out because they depend on the mission; add them by hand.
 
 
 ### Planets Screen

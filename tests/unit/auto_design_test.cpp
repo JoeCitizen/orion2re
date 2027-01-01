@@ -67,6 +67,16 @@ namespace {
             return count;
         }
 
+        int Weapons_Of_Type_(int type) const {
+            int count = 0;
+            for (int i = 0; i < 8; ++i) {
+                if (design.weapon_count[i] > 0 && TECHDATA::weapons[(int)design.weapon_type[i]].type == type) {
+                    count += design.weapon_count[i];
+                }
+            }
+            return count;
+        }
+
         void Check_Legal_() const {
             DOCTEST_CHECK((int)design.space_used <= (int)design.hull_space);
             DOCTEST_CHECK(DESIGN::Total_Space_Used() <= DESIGN::Total_Design_Space());
@@ -164,6 +174,38 @@ DOCTEST_TEST_CASE("Auto design fills the hull with guns and keeps room for point
         DOCTEST_CHECK(fixture.Has_(SPECIAL_BATTLE_PODS));
         DOCTEST_CHECK(fixture.design.space_used * 100 >= fixture.design.hull_space * 95);
     }
+}
+
+DOCTEST_TEST_CASE("Auto design gives warships guns, missiles and bombs") {
+    s_auto_design_fixture fixture;
+    fixture.Research_(TECHDATA::drives[DRIVE_NUCLEAR_DRIVE].tech_app_id);
+    fixture.Research_(TECHDATA::shields[SHIELD_CLASS_III_SHIELD].tech_app_id);
+    fixture.Research_(TECHDATA::specials[SPECIAL_ECM_JAMMER].tech_app_id);
+    for (const int weapon : {WEAPON_PHASOR, WEAPON_PULSON_MISSILE, WEAPON_ANTI_MATTER_TORP, WEAPON_FUSION_BOMB}) {
+        fixture.Research_(TECHDATA::weapons[weapon].tech_app_id);
+    }
+    for (const int16_t hull : {SHIP_SIZE_LARGE, SHIP_SIZE_HUGE, SHIP_SIZE_TITAN, SHIP_SIZE_DOOM_STAR}) {
+        DOCTEST_CAPTURE(hull);
+        fixture.Design_(hull);
+        DOCTEST_CHECK(fixture.Weapons_Of_Type_(WEAPON_TYPE_BEAM) > fixture.Weapons_(true));
+        DOCTEST_CHECK(fixture.Weapons_Of_Type_(WEAPON_TYPE_MISSILE) + fixture.Weapons_Of_Type_(WEAPON_TYPE_TORPEDO) > 0);
+        DOCTEST_CHECK(fixture.Weapons_Of_Type_(WEAPON_TYPE_BOMB) > 0);
+    }
+
+    fixture.Design_(SHIP_SIZE_MEDIUM);
+    DOCTEST_CHECK(fixture.Weapons_(false) > fixture.Weapons_Of_Type_(WEAPON_TYPE_BOMB));
+    DOCTEST_CHECK(fixture.Weapons_Of_Type_(WEAPON_TYPE_BOMB) > 0);
+}
+
+DOCTEST_TEST_CASE("Auto design never fits biological weapons") {
+    s_auto_design_fixture fixture;
+    fixture.Research_(TECHDATA::drives[DRIVE_NUCLEAR_DRIVE].tech_app_id);
+    fixture.Research_(TECHDATA::weapons[WEAPON_LASER_CANNON].tech_app_id);
+    fixture.Research_(TECHDATA::weapons[WEAPON_DEATH_SPORE].tech_app_id);
+    fixture.Research_(TECHDATA::weapons[WEAPON_BIO_TERMINATOR].tech_app_id);
+    fixture.Design_(SHIP_SIZE_HUGE);
+    DOCTEST_CHECK(fixture.Weapons_Of_Type_(WEAPON_TYPE_BOMB) == 0);
+    DOCTEST_CHECK(fixture.Weapons_Of_Type_(WEAPON_TYPE_BEAM) > 0);
 }
 
 DOCTEST_TEST_CASE("Auto design never mixes a damper field with a shield") {

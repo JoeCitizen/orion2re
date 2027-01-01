@@ -27,7 +27,8 @@ namespace TEXTBOX {
             snprintf(record->body, sizeof(record->body),
                 "Fills the selected hull with the strongest all-round warship your technology allows, "
                 "replacing the current weapons and special systems. The ship's size, name and picture are kept. "
-                "Cost is not considered. Bombs and equipment for boarding, scouting or long range are left out: "
+                "Larger hulls mix main guns, a second battery, bombs and point defense. Cost is not considered. "
+                "Biological weapons, fighters and equipment for boarding, scouting or long range are left out: "
                 "add them by hand if the mission calls for them.");
             return true;
         }
