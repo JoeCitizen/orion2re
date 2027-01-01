@@ -46,9 +46,10 @@ namespace TEXTBOX {
     void __cdecl Text_Box(const char* title, const char* text);
 
     // Ids from here on are texts built into the game instead of HELP.LBX records.
-    inline constexpr int16_t HELP_AUTO_DESIGN = 10000;
+    inline constexpr int16_t HELP_AUTO_OFFENSE = 10000;
     inline constexpr int16_t HELP_REFIT_FLEET = 10001;
     inline constexpr int16_t HELP_CREATE_FLEET = 10002;
+    inline constexpr int16_t HELP_AUTO_DEFENSE = 10003;
 
     /* Displays one or more chained help records for the given help entry id.
        help_id: Starting help record id. */

@@ -251,7 +251,8 @@ namespace MOX {
     extern int16_t design_name_field;
     extern int16_t design_cancel_button;
     extern int16_t design_clear_button;
-    extern int16_t design_auto_button;
+    extern int16_t design_auto_offense_button;
+    extern int16_t design_auto_defense_button;
     extern int16_t design_build_button;
     extern s_player* player;
     extern s_player* cur_plyr_ptr;

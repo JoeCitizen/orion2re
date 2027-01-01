@@ -20,14 +20,20 @@ namespace TEXTBOX {
         // Help for controls the original HELP.LBX knows nothing about.
         bool Load_Built_In_Help_(uint32_t help_id, s_help_record* record) {
             memset(record, 0, sizeof(*record));
-            if (help_id == HELP_AUTO_DESIGN) {
-                snprintf(record->title, sizeof(record->title), "Auto Design");
+            if (help_id == HELP_AUTO_OFFENSE) {
+                snprintf(record->title, sizeof(record->title), "Auto Design: Offense");
                 snprintf(record->body, sizeof(record->body),
-                    "Fills the selected hull with the strongest all-round warship your technology allows, "
-                    "replacing the current weapons and special systems. The ship's size, name and picture are kept. "
-                    "Larger hulls mix main guns, a second battery, bombs and point defense. Cost is not considered. "
-                    "Biological weapons, fighters and equipment for boarding, scouting or long range are left out: "
-                    "add them by hand if the mission calls for them.");
+                    "Fills the selected hull with a warship for conquering worlds. "
+                    "It carries bombs for the planet, and larger hulls mix beams with missiles or torpedoes to deal with its defenders. "
+                    "The current weapons and special systems are replaced. The ship's size, name and picture are kept. "
+                    "Cost is not considered. Biological weapons, fighters and boarding equipment are left out.");
+            } else if (help_id == HELP_AUTO_DEFENSE) {
+                snprintf(record->title, sizeof(record->title), "Auto Design: Defense");
+                snprintf(record->body, sizeof(record->body),
+                    "Fills the selected hull with the strongest warship for fighting other ships. "
+                    "It uses your single best weapon, with point defense on larger hulls, and carries no bombs. "
+                    "The current weapons and special systems are replaced. The ship's size, name and picture are kept. "
+                    "Cost is not considered. Fighters and boarding equipment are left out.");
             } else if (help_id == HELP_REFIT_FLEET) {
                 snprintf(record->title, sizeof(record->title), "Refit Fleet");
                 snprintf(record->body, sizeof(record->body),

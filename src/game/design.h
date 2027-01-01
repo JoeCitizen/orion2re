@@ -97,14 +97,20 @@ namespace DESIGN {
 
     void __cdecl Clear_Design();
 
-    /** Fills the current design with the strongest loadout the player's technology allows.
-     *  The hull size, name and picture are kept. */
-    void __cdecl Auto_Design();
+    enum AUTO_DESIGN {
+        AUTO_DESIGN_OFFENSE, // Conquers worlds: mixed weapons and bombs.
+        AUTO_DESIGN_DEFENSE, // Fights ships and nothing else.
+    };
 
-    extern s_animation_header* auto_design_button_seg;
+    /** Fills the current design with the best loadout for the purpose the player's technology
+     *  allows. The hull size, name and picture are kept. */
+    void __cdecl Auto_Design(AUTO_DESIGN purpose);
 
-    /** Creates the Auto button picture from the Clear button's artwork. */
-    void __cdecl Build_Auto_Design_Button_Picture(s_animation_header* clear_button);
+    extern s_animation_header* auto_offense_button_seg;
+    extern s_animation_header* auto_defense_button_seg;
+
+    /** Creates the pictures of both automatic design buttons from the Clear button's artwork. */
+    void __cdecl Build_Auto_Design_Button_Pictures(s_animation_header* clear_button);
 
     void __cdecl Update_Player_Design(int16_t player_idx, int16_t design_idx);
 

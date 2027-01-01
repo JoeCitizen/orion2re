@@ -275,20 +275,23 @@ In the Ship Design screen, the Automatics are the two boxes that list the ship's
 The above screenshot shows stats of a Battleship fully loaded with weapons & specials, including Augmented Engines (5>10 combat speed), Heavy Armor (50>150 armor points), Hard Shields (1>4 damage points blocked) and Battle Scanner (25>75 beam attack). In classic, this example displays just +25 BA and an incorrect +75 BD.
 
 
-### Auto Button (Design Dock)
+### Offense and Defense Buttons (Design Dock)
 
-The **Auto** button beside the ship's name (hotkey `A`) fills the selected hull with the strongest all-round warship your technology allows. It replaces the current weapons and special systems and keeps the hull size, name and picture. Nothing is final until you press **Build**; **Cancel** restores the old design. It also works when refitting.
+The two buttons beside the ship's name design the whole ship for you. Each fills the selected hull with the best warship your technology allows, replaces the current weapons and special systems, and keeps the hull size, name and picture. Nothing is final until you press **Build**; **Cancel** restores the old design. They also work when refitting.
 
-Designs are meant to cope with both fleets and planets. On Cruisers and larger, the weapon space is shared out as follows:
+- **Offense** (hotkey `O`) is for conquering worlds. It mixes weapons to beat the defenders and carries bombs for the planet.
+- **Defense** (hotkey `D`) is for fighting other ships and nothing else. It uses your single best weapon and carries no bombs.
 
-| Role | Share of weapon space |
-| --- | --- |
-| Main guns: your best beam, missile or torpedo | the rest, about 55% |
-| Second battery of the other kind (missiles or torpedoes beside beams, or the reverse) | 20% |
-| Bombs | 15% |
-| Point defense | 10% |
+On Cruisers and larger, the weapon space is shared out as follows:
 
-The second battery is left out when it could barely hurt a well-shielded ship. Destroyers carry a main gun and at least one bomb where it fits, and Frigates concentrate on a single gun.
+| Role | Offense | Defense |
+| --- | --- | --- |
+| Main guns: your best beam, missile or torpedo | the rest, about 45% | the rest, about 90% |
+| Second battery of the other kind (missiles or torpedoes beside beams, or the reverse) | 20% | none |
+| Bombs | 25% | none |
+| Point defense | 10% | 10% |
+
+The second battery is left out when it could barely hurt a well-shielded ship. Offensive Frigates and Destroyers carry a main weapon and at least one bomb where both fit.
 
 Within those shares, every permitted combination of weapon modifications is compared, together with the special systems that matter in a fleet battle. The design is measured against a ship of the same hull using your own technology with a shield one class better, so it does not reveal anything about your rivals. Battle Pods are always fitted when available.
 

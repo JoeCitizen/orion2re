@@ -43,9 +43,9 @@ namespace {
             return player.tech_applications[tech_app_id] == TECH_RESEARCH_STATUS_RESEARCHED;
         }
 
-        void Design_(int16_t hull) {
+        void Design_(int16_t hull, DESIGN::AUTO_DESIGN purpose = DESIGN::AUTO_DESIGN_DEFENSE) {
             design.ship_size = (decltype(design.ship_size))hull;
-            DESIGN::Auto_Design();
+            DESIGN::Auto_Design(purpose);
         }
 
         bool Has_(int16_t special) const {
@@ -131,7 +131,10 @@ DOCTEST_TEST_CASE("Auto design stays legal for any mix of technology and every h
                 DOCTEST_CAPTURE(percent);
                 DOCTEST_CAPTURE(trial);
                 DOCTEST_CAPTURE(hull);
-                fixture.Design_(hull);
+                fixture.Design_(hull, DESIGN::AUTO_DESIGN_DEFENSE);
+                fixture.Check_Legal_();
+                DOCTEST_CHECK(fixture.Weapons_Of_Type_(WEAPON_TYPE_BOMB) == 0);
+                fixture.Design_(hull, DESIGN::AUTO_DESIGN_OFFENSE);
                 fixture.Check_Legal_();
             }
         }
@@ -176,7 +179,7 @@ DOCTEST_TEST_CASE("Auto design fills the hull with guns and keeps room for point
     }
 }
 
-DOCTEST_TEST_CASE("Auto design gives warships guns, missiles and bombs") {
+DOCTEST_TEST_CASE("Offensive designs mix guns, missiles and bombs") {
     s_auto_design_fixture fixture;
     fixture.Research_(TECHDATA::drives[DRIVE_NUCLEAR_DRIVE].tech_app_id);
     fixture.Research_(TECHDATA::shields[SHIELD_CLASS_III_SHIELD].tech_app_id);
@@ -186,24 +189,55 @@ DOCTEST_TEST_CASE("Auto design gives warships guns, missiles and bombs") {
     }
     for (const int16_t hull : {SHIP_SIZE_LARGE, SHIP_SIZE_HUGE, SHIP_SIZE_TITAN, SHIP_SIZE_DOOM_STAR}) {
         DOCTEST_CAPTURE(hull);
-        fixture.Design_(hull);
+        fixture.Design_(hull, DESIGN::AUTO_DESIGN_OFFENSE);
         DOCTEST_CHECK(fixture.Weapons_Of_Type_(WEAPON_TYPE_BEAM) > fixture.Weapons_(true));
         DOCTEST_CHECK(fixture.Weapons_Of_Type_(WEAPON_TYPE_MISSILE) + fixture.Weapons_Of_Type_(WEAPON_TYPE_TORPEDO) > 0);
         DOCTEST_CHECK(fixture.Weapons_Of_Type_(WEAPON_TYPE_BOMB) > 0);
     }
 
-    fixture.Design_(SHIP_SIZE_MEDIUM);
+    fixture.Design_(SHIP_SIZE_MEDIUM, DESIGN::AUTO_DESIGN_OFFENSE);
     DOCTEST_CHECK(fixture.Weapons_(false) > fixture.Weapons_Of_Type_(WEAPON_TYPE_BOMB));
     DOCTEST_CHECK(fixture.Weapons_Of_Type_(WEAPON_TYPE_BOMB) > 0);
 }
 
-DOCTEST_TEST_CASE("Auto design never fits biological weapons") {
+DOCTEST_TEST_CASE("Offensive designs bring a bomb on every hull with room for it and a gun") {
+    s_auto_design_fixture fixture;
+    fixture.Research_Everything_();
+    for (int16_t hull = SHIP_SIZE_SMALL; hull <= SHIP_SIZE_DOOM_STAR; ++hull) {
+        DOCTEST_CAPTURE(hull);
+        fixture.Design_(hull, DESIGN::AUTO_DESIGN_OFFENSE);
+        DOCTEST_CHECK(fixture.Weapons_Of_Type_(WEAPON_TYPE_BOMB) > 0);
+        DOCTEST_CHECK(fixture.Weapons_(false) > fixture.Weapons_Of_Type_(WEAPON_TYPE_BOMB));
+    }
+}
+
+DOCTEST_TEST_CASE("Defensive designs carry more guns than offensive ones and only one kind") {
+    s_auto_design_fixture fixture;
+    fixture.Research_(TECHDATA::drives[DRIVE_NUCLEAR_DRIVE].tech_app_id);
+    for (const int weapon : {WEAPON_PHASOR, WEAPON_PULSON_MISSILE, WEAPON_FUSION_BOMB}) {
+        fixture.Research_(TECHDATA::weapons[weapon].tech_app_id);
+    }
+    for (const int16_t hull : {SHIP_SIZE_LARGE, SHIP_SIZE_HUGE, SHIP_SIZE_TITAN, SHIP_SIZE_DOOM_STAR}) {
+        DOCTEST_CAPTURE(hull);
+        fixture.Design_(hull, DESIGN::AUTO_DESIGN_OFFENSE);
+        const int offensive_main_guns = fixture.design.weapon_count[0];
+        const int main_gun = fixture.design.weapon_type[0];
+        fixture.Design_(hull, DESIGN::AUTO_DESIGN_DEFENSE);
+        DOCTEST_CHECK((int)fixture.design.weapon_type[0] == main_gun);
+        DOCTEST_CHECK((int)fixture.design.weapon_count[0] > offensive_main_guns);
+        const bool has_beams = fixture.Weapons_Of_Type_(WEAPON_TYPE_BEAM) > fixture.Weapons_(true);
+        DOCTEST_CHECK(has_beams != (fixture.Weapons_Of_Type_(WEAPON_TYPE_MISSILE) > 0));
+        DOCTEST_CHECK(fixture.Weapons_Of_Type_(WEAPON_TYPE_BOMB) == 0);
+    }
+}
+
+DOCTEST_TEST_CASE("Offensive designs never fit biological weapons") {
     s_auto_design_fixture fixture;
     fixture.Research_(TECHDATA::drives[DRIVE_NUCLEAR_DRIVE].tech_app_id);
     fixture.Research_(TECHDATA::weapons[WEAPON_LASER_CANNON].tech_app_id);
     fixture.Research_(TECHDATA::weapons[WEAPON_DEATH_SPORE].tech_app_id);
     fixture.Research_(TECHDATA::weapons[WEAPON_BIO_TERMINATOR].tech_app_id);
-    fixture.Design_(SHIP_SIZE_HUGE);
+    fixture.Design_(SHIP_SIZE_HUGE, DESIGN::AUTO_DESIGN_OFFENSE);
     DOCTEST_CHECK(fixture.Weapons_Of_Type_(WEAPON_TYPE_BOMB) == 0);
     DOCTEST_CHECK(fixture.Weapons_Of_Type_(WEAPON_TYPE_BEAM) > 0);
 }

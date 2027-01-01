@@ -7,9 +7,9 @@ struct s_help_box;
 namespace EVANHELP {
     extern s_help_box main_screen_help_list[25];
 
-    extern s_help_box static_design_screen_help_list[14];
+    extern s_help_box static_design_screen_help_list[15];
 
-    extern s_help_box design_screen_help_list[14];
+    extern s_help_box design_screen_help_list[15];
 
     extern s_help_box main_game_screen_help_list[12];
 

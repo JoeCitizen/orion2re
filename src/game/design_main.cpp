@@ -374,8 +374,8 @@ namespace DESIGN {
                 EVANHELP::Set_Design_Screen_Help_List(MOX::design->num_weapon_slots, MOX::design->num_special_slots);
             }
 
-            if (MOX::design_auto_button == input_field) {
-                Auto_Design();
+            if (MOX::design_auto_offense_button == input_field || MOX::design_auto_defense_button == input_field) {
+                Auto_Design(MOX::design_auto_offense_button == input_field ? AUTO_DESIGN_OFFENSE : AUTO_DESIGN_DEFENSE);
                 EVANHELP::Set_Design_Screen_Help_List(MOX::design->num_weapon_slots, MOX::design->num_special_slots);
             }
 
@@ -517,7 +517,7 @@ namespace DESIGN {
         MOX::design_icon_lf_arrow_seg = (s_animation_header*)farload::Far_Reload_Next("DESIGN.LBX", 1, MOX::screen_seg);
         MOX::design_icon_rt_arrow_seg = (s_animation_header*)farload::Far_Reload_Next("DESIGN.LBX", 2, MOX::screen_seg);
         MOX::clear_design_button_seg = (s_animation_header*)farload::Far_Reload_Next("DESIGN.LBX", 3, MOX::screen_seg);
-        Build_Auto_Design_Button_Picture(MOX::clear_design_button_seg);
+        Build_Auto_Design_Button_Pictures(MOX::clear_design_button_seg);
         MOX::cancel_design_button_seg = (s_animation_header*)farload::Far_Reload_Next("DESIGN.LBX", 4, MOX::screen_seg);
         MOX::build_design_button_seg = (s_animation_header*)farload::Far_Reload_Next("DESIGN.LBX", 5, MOX::screen_seg);
         RUSS::Mox_Update();
@@ -696,7 +696,8 @@ namespace DESIGN {
         MOX::design_cancel_button = fields::Add_Button_Field(0x1CD, 0x1BB, "", MOX::cancel_design_button_seg, "\x1B", 0x28 /* ( */);
         MOX::design_clear_button = fields::Add_Button_Field(0x176, 0x1BB, "", MOX::clear_design_button_seg, "L", 0x28 /* ( */);
         // The right end of the name box is free: the name field stops at x = 0x98.
-        MOX::design_auto_button = fields::Add_Button_Field(0x9C, 0x13, "", auto_design_button_seg, "A", 0x28 /* ( */);
+        MOX::design_auto_offense_button = fields::Add_Button_Field(0x9F, 0x10, "", auto_offense_button_seg, "O", 0x28 /* ( */);
+        MOX::design_auto_defense_button = fields::Add_Button_Field(0x9F, 0x1F, "", auto_defense_button_seg, "D", 0x28 /* ( */);
 
         if (MOX::design->hull_space < MOX::design->space_used) {
             MOX::design_build_button = -1000;
